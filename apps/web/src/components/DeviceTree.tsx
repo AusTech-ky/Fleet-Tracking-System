@@ -491,9 +491,10 @@ export function DeviceTree({
               onZoomTo([...sel], !on);
             }}
             label={`Select all in ${n.name}`} />
-          {/* Amber, not the brand colour: folders are furniture, and the sky
-              blue is spoken for by things you act on. */}
-          <span className="shrink-0 text-amber-500">
+          {/* The brand blue, as a token rather than a fixed Tailwind blue, so
+              it tracks the theme — sky-600 on light, sky-400 on dark, which
+              keeps the folder legible against both backgrounds. */}
+          <span className="shrink-0 text-brand">
             <FolderGlyph open={open} />
           </span>
 

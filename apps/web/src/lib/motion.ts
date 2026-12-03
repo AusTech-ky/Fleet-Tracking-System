@@ -66,6 +66,19 @@ export const MOTION_BG: Record<MotionState, string> = {
   inactive: 'bg-gray-900',
 };
 
+/**
+ * Text colour to use ON a MOTION_BG disc or pill.
+ *
+ * White everywhere except `stopped`: white on yellow-500 is about 1.9:1, well
+ * under any legibility threshold. Dark text on the same amber is ~9:1.
+ */
+export const MOTION_ON: Record<MotionState, string> = {
+  moving: 'text-white',
+  stopped: 'text-gray-900',
+  parked: 'text-white',
+  inactive: 'text-white',
+};
+
 export const MOTION_LABEL: Record<MotionState, string> = {
   moving: 'Moving',
   stopped: 'Stopped',

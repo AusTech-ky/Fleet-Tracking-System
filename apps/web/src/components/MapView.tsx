@@ -6,7 +6,7 @@ import { DEFAULT_CENTER, DEFAULT_ZOOM, DEFAULT_BASEMAP } from '@/lib/config';
 import { circleToPolygon, haversineMeters } from '@/lib/geo';
 import { BASEMAPS, BASEMAP_LAYER_IDS, BASEMAP_VISIBLE, buildBaseStyle, type BasemapId } from '@/lib/basemaps';
 import type { Position, Geofence, DrawMode, DrawnShape, Device } from '@/lib/types';
-import { motionState, MOTION_HEX, MOTION_LABEL, type MotionState } from '@/lib/motion';
+import { motionState, MOTION_HEX, MOTION_BG, MOTION_ON, MOTION_LABEL, type MotionState } from '@/lib/motion';
 import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { donutSvg } from '@/lib/cluster-donut';
 import { assetSvg, type AssetType } from '@/lib/asset-icons';
@@ -463,18 +463,14 @@ function FleetStatus({
 
   return (
     <div
-      // NB: pointer-events must stay enabled now that the tiles are buttons.
+      // NB: pointer-events must stay enabled now that the pills are buttons.
       style={{ left: offsetForCard ? '19rem' : '0.5rem' }}
-      className="absolute top-2 z-10 flex items-stretch"
+      className="absolute top-2 z-10 flex flex-wrap items-center gap-1.5"
     >
-      <div
-        role="group"
-        aria-label="Filter by status"
-        className="flex items-stretch overflow-hidden rounded-xl border border-border bg-surface/95 shadow-lg backdrop-blur"
-      >
-        {(['moving', 'stopped', 'parked', 'inactive'] as const).map((s, i) => {
+      <div role="group" aria-label="Filter by status" className="flex flex-wrap items-center gap-1.5">
+        {(['moving', 'stopped', 'parked', 'inactive'] as const).map((s) => {
           const on = statusFilter.has(s);
-          // When filtering, dim the tiles that aren't part of the filter.
+          // When filtering, fade the pills that aren't part of the filter.
           const dim = filtering && !on;
           return (
             <button
@@ -482,15 +478,11 @@ function FleetStatus({
               onClick={() => onToggleStatus(s)}
               aria-pressed={on}
               data-tip={`${on ? 'Remove' : 'Filter to'} ${MOTION_LABEL[s].toLowerCase()} — ${counts[s]} of ${total}`}
-              className={`flex min-w-[5.25rem] flex-col items-center px-3 py-2 transition-colors ${i > 0 ? 'border-l border-border' : ''} ${
-                on ? 'bg-brand/15' : 'hover:bg-surface-2'
-              } ${dim ? 'opacity-45' : ''}`}
+              className={`rounded-full px-3 py-1 text-xs font-semibold shadow-md transition-all ${MOTION_BG[s]} ${MOTION_ON[s]} ${
+                dim ? 'opacity-40' : ''
+              } ${on ? 'ring-2 ring-brand ring-offset-1 ring-offset-surface' : 'hover:brightness-110'}`}
             >
-              <span className="text-2xl font-semibold leading-none tabular-nums text-fg">{counts[s]}</span>
-              <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-fg-muted">
-                <span className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-white/70" style={{ background: MOTION_HEX[s] }} />
-                {MOTION_LABEL[s]}
-              </span>
+              {MOTION_LABEL[s]}: <span className="tabular-nums">{counts[s]}</span>
             </button>
           );
         })}
@@ -499,7 +491,7 @@ function FleetStatus({
         <button
           onClick={onClearStatus}
           data-tip="Clear status filter"
-          className="ml-1.5 flex items-center gap-1 self-center rounded-lg border border-border bg-surface/95 px-2.5 py-2 text-xs font-medium text-fg-muted shadow-lg backdrop-blur hover:bg-surface-2 hover:text-fg"
+          className="rounded-full border border-border bg-surface/95 px-2.5 py-1 text-xs font-medium text-fg-muted shadow-md backdrop-blur hover:bg-surface-2 hover:text-fg"
         >
           <span aria-hidden>✕</span> Clear
         </button>

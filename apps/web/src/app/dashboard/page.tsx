@@ -42,7 +42,7 @@ export default function Dashboard() {
   const [drawMode, setDrawMode] = useState<DrawMode>('none');
   const [pendingShape, setPendingShape] = useState<DrawnShape | null>(null);
   const [followId, setFollowId] = useState<string | null>(null);
-  const [focus, setFocus] = useState<{ deviceId: string; nonce: number } | null>(null);
+  const [focus, setFocus] = useState<{ deviceIds: string[]; nonce: number } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile drawer
   const [addDeviceOpen, setAddDeviceOpen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
@@ -279,7 +279,7 @@ export default function Dashboard() {
   /** Selecting a device pans the map to it (and opens nothing else). */
   const selectDevice = useCallback((id: string) => {
     setSelectedId(id);
-    setFocus({ deviceId: id, nonce: Date.now() });
+    setFocus({ deviceIds: [id], nonce: Date.now() });
     setSidebarOpen(false);
   }, []);
 
@@ -398,6 +398,7 @@ export default function Dashboard() {
             statusFilter={statusFilter}
             onAddDevice={() => { setAddDeviceOpen(true); setSidebarOpen(false); }}
             onViewHistory={(id) => setHistoryPickerFor(id)}
+            onZoomTo={(ids) => setFocus({ deviceIds: ids, nonce: Date.now() })}
           />
         </aside>
         <section className="relative min-w-0 flex-1">
@@ -429,7 +430,7 @@ export default function Dashboard() {
               onAssetType={(t) => setAssetType(selectedDevice.id, t)}
               onDeviceChanged={() => { void queryClient.invalidateQueries({ queryKey: ['devices'] }); }}
               onViewHistory={() => setHistoryPickerFor(selectedDevice.id)}
-              onCenter={() => setFocus({ deviceId: selectedDevice.id, nonce: Date.now() })}
+              onCenter={() => setFocus({ deviceIds: [selectedDevice.id], nonce: Date.now() })}
               onToggleFollow={() => setFollowId((f) => (f === selectedDevice.id ? null : selectedDevice.id))}
               onClose={() => { setSelectedId(null); setFollowId(null); }}
             />

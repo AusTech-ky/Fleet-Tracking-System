@@ -121,7 +121,7 @@ function RowMenu({ items }: { items: Array<{ label: string; onClick: () => void;
 export function DeviceTree({
   devices, positions, departments, selectedId, loading = false,
   onSelect, onCreateGroup, onRenameGroup, onMoveGroup, onDeleteGroup, onMoveDevices, onRenameDevice, onDeleteDevice,
-  onRestoreDevice, deletedDevices = [], statusFilter, onAddDevice, onViewHistory,
+  onRestoreDevice, deletedDevices = [], statusFilter, onAddDevice, onViewHistory, onZoomTo,
 }: {
   devices: Device[];
   positions: Record<string, Position>;
@@ -145,6 +145,11 @@ export function DeviceTree({
   onAddDevice: () => void;
   /** Open the period picker for this device's past track. */
   onViewHistory: (deviceId: string) => void;
+  /**
+   * Bring these devices into view without opening any device's card. Called
+   * with every ticked device, so the camera frames the whole selection.
+   */
+  onZoomTo: (deviceIds: string[]) => void;
 }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -329,7 +334,15 @@ export function DeviceTree({
         <span aria-hidden className="absolute bottom-0 top-0 w-px bg-border" style={{ left: groupPad(depth) + 7 }} />
         <TriCheck
           state={checked.has(d.id) ? 'on' : 'off'}
-          onChange={() => setMany([d.id], !checked.has(d.id))}
+          onChange={() => {
+            const next = !checked.has(d.id);
+            setMany([d.id], next);
+            // Ticking a vehicle brings it into view — along with everything
+            // already ticked, so a second tick zooms out to hold both rather
+            // than jumping off the first. Unticking must not move the camera:
+            // clearing a selection is not a request to go anywhere.
+            if (next) onZoomTo([...checked, d.id]);
+          }}
           label={`Select ${displayName(d)}`}
         />
         {renaming === d.id ? (
@@ -412,7 +425,11 @@ export function DeviceTree({
           >
             ▸
           </button>
-          <TriCheck state={checkState(ids)} onChange={() => setMany(ids, checkState(ids) !== 'on')}
+          <TriCheck state={checkState(ids)} onChange={() => {
+              const on = checkState(ids) !== 'on';
+              setMany(ids, on);
+              if (on) onZoomTo([...new Set([...checked, ...ids])]);
+            }}
             label={`Select all in ${n.name}`} />
           <span className="shrink-0 text-fg-subtle">{open ? '📂' : '📁'}</span>
 

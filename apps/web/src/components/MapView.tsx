@@ -23,7 +23,12 @@ interface Props {
   /** device the camera keeps centred as new positions arrive */
   followId: string | null;
   /** one-shot "pan to this device" request; bump the nonce to re-trigger */
-  focus: { deviceId: string; nonce: number } | null;
+  /**
+   * One-shot camera request. One device pans to it; several zoom out far
+   * enough to hold all of them. `nonce` is what makes it fire — the same set
+   * asked for twice must still move the camera back.
+   */
+  focus: { deviceIds: string[]; nonce: number } | null;
   onSelect: (deviceId: string) => void;
   onShapeDrawn: (shape: DrawnShape) => void;
   /** true while the map is in full-screen focus mode (chrome hidden) */
@@ -268,13 +273,25 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history]);
 
-  // One-shot pan to a device (e.g. the "Centre" button or selecting from the list).
+  // One-shot camera move to a device or a set of them (the "Centre" button,
+  // or ticking vehicles in the list).
   useEffect(() => {
     const m = map.current;
     if (!m || !focus) return;
-    const pos = positions[focus.deviceId];
-    if (!pos) return;
-    m.easeTo({ center: [pos.longitude, pos.latitude], zoom: Math.max(m.getZoom(), 14), duration: 600 });
+    // A device with no last-known position has nowhere to fly to; drop it
+    // rather than letting it collapse the bounds onto null island.
+    const pts = focus.deviceIds.map((id) => positions[id]).filter((p) => !!p);
+    if (pts.length === 0) return;
+    if (pts.length === 1) {
+      const pos = pts[0]!;
+      m.easeTo({ center: [pos.longitude, pos.latitude], zoom: Math.max(m.getZoom(), 14), duration: 600 });
+    } else {
+      // Two or more: frame all of them. maxZoom keeps a cluster of vehicles
+      // parked side by side from zooming in to street level.
+      const b = new maplibregl.LngLatBounds();
+      pts.forEach((pos) => b.extend([pos!.longitude, pos!.latitude]));
+      m.fitBounds(b, { padding: 80, maxZoom: 15, duration: 600 });
+    }
     // Intentionally keyed on the nonce only: re-centring on every position tick
     // is the `followId` effect's job, not this one.
     // eslint-disable-next-line react-hooks/exhaustive-deps

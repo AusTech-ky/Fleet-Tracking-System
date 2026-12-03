@@ -355,7 +355,7 @@ export default function Dashboard() {
             <div className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-brand-fg">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 3l6 16-6-3-6 3z" /></svg>
             </div>
-            <span className="font-semibold tracking-tight">SwiftView</span>
+            <span className="font-semibold tracking-tight">Swift Tracker</span>
           </div>
           <span className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2 py-1 text-xs text-fg-muted">
             <span className={`h-1.5 w-1.5 rounded-full ${online ? 'bg-success' : 'bg-fg-subtle'}`} />

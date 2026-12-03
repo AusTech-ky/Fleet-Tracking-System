@@ -1,6 +1,6 @@
 {
-  "name": "SwiftView — Live Tracking",
-  "short_name": "SwiftView",
+  "name": "Swift Tracker — Live Tracking",
+  "short_name": "Swift Tracker",
   "description": "Real-time fleet tracking",
   "start_url": "/",
   "display": "standalone",

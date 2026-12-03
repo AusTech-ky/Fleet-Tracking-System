@@ -103,7 +103,7 @@ export default function OverviewPage() {
           <div className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-brand-fg">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 3l6 16-6-3-6 3z" /></svg>
           </div>
-          <span className="font-semibold tracking-tight">SwiftView</span>
+          <span className="font-semibold tracking-tight">Swift Tracker</span>
           <span className="text-fg-muted">/ Overview</span>
         </div>
         <div className="flex items-center gap-3 text-sm">

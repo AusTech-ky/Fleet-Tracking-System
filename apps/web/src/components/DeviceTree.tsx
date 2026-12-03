@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input } from './ui';
 import { relativeTime } from '@/lib/format';
-import { motionState, motionHint, MOTION_TEXT, type MotionState } from '@/lib/motion';
+import { motionState, motionHint, MOTION_BG, type MotionState } from '@/lib/motion';
 import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { AssetGlyph } from './AssetTypePicker';
 import { ASSET_LABEL } from '@/lib/asset-icons';
@@ -49,7 +49,7 @@ function statusTone(d: Device, pos: Position | undefined, inactiveAfterSec: numb
   // A plain helper, not a component: it is called once per device inside a
   // render loop, so the threshold is passed in rather than read from context.
   const state = motionState(d, pos, Date.now(), inactiveAfterSec);
-  return { cls: MOTION_TEXT[state], title: motionHint(state, pos, relativeTime) };
+  return { cls: MOTION_BG[state], title: motionHint(state, pos, relativeTime) };
 }
 
 /** Checkbox that can render the third, "some but not all" state. */
@@ -351,13 +351,15 @@ export function DeviceTree({
             title="Double-click to rename"
             className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
           >
-            {/* The glyph carries the motion state in its colour. A separate dot
-                beside it said the same thing twice and crowded the row. */}
+            {/* The same mark the map draws (.fleet-dot): a disc in the motion
+                colour with a white asset glyph inside. The ring is the panel
+                colour rather than hard white so it reads as a cut-out in both
+                themes. */}
             <span
-              className={`shrink-0 ${tone.cls}`}
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-surface text-white shadow-sm ${tone.cls}`}
               title={`${ASSET_LABEL[d.assetType ?? 'car']} — ${tone.title}`}
             >
-              <AssetGlyph type={d.assetType ?? 'car'} size={20} />
+              <AssetGlyph type={d.assetType ?? 'car'} size={14} />
             </span>
             <span className={`truncate ${active ? 'font-medium' : ''}`}>{displayName(d)}</span>
             {pos && pos.speedKph > 0 && (

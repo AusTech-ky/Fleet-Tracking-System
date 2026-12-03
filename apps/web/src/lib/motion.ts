@@ -51,15 +51,19 @@ export const MOTION_HEX: Record<MotionState, string> = {
 };
 
 /**
- * Tailwind TEXT classes, for anything drawn with `currentColor` — the sidebar
- * colours the asset glyph itself rather than showing a separate dot beside it.
- * Same palette as MOTION_HEX, which the map markers use; keep the two in step.
+ * Tailwind BACKGROUND classes, for the coloured disc a vehicle sits in. The
+ * sidebar draws the same disc-and-glyph mark as the map marker (.fleet-dot in
+ * globals.css, fed by MOTION_HEX) so the two surfaces look like one system.
+ *
+ * `inactive` has no dark-mode variant on purpose: the glyph inside is always
+ * white, so the disc must stay dark in both themes, exactly as MOTION_HEX
+ * keeps it at #111827 for the map.
  */
-export const MOTION_TEXT: Record<MotionState, string> = {
-  moving: 'text-green-600',
-  stopped: 'text-yellow-500',
-  parked: 'text-red-600',
-  inactive: 'text-gray-900 dark:text-gray-300',
+export const MOTION_BG: Record<MotionState, string> = {
+  moving: 'bg-green-600',
+  stopped: 'bg-yellow-500',
+  parked: 'bg-red-600',
+  inactive: 'bg-gray-900',
 };
 
 export const MOTION_LABEL: Record<MotionState, string> = {

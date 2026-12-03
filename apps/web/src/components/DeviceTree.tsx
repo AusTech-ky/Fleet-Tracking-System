@@ -319,7 +319,7 @@ export function DeviceTree({
         onDragStart={(e) => startDeviceDrag(e, d)}
         onDragEnd={() => { drag.current = null; setDropTarget(null); }}
         style={{ paddingLeft: devicePad(depth) }}
-        className={`group relative flex cursor-grab items-center gap-2 rounded py-1 pr-1 text-base active:cursor-grabbing ${
+        className={`group relative flex cursor-grab items-center gap-2 rounded py-1 pr-1 text-[15px] active:cursor-grabbing ${
           active ? 'bg-brand/10 text-fg' : 'text-fg-muted hover:bg-surface-2'
         }`}
       >
@@ -342,7 +342,7 @@ export function DeviceTree({
             }}
             onClick={(e) => e.stopPropagation()}
             aria-label={`Rename ${displayName(d)}`}
-            className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-base text-fg outline-none"
+            className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-[15px] text-fg outline-none"
           />
         ) : (
           <button
@@ -396,7 +396,7 @@ export function DeviceTree({
           onDragLeave={() => setDropTarget((t) => (t === n.id ? null : t))}
           onDrop={(e) => { e.preventDefault(); void handleDrop(n.id); }}
           style={{ paddingLeft: groupPad(depth) }}
-          className={`flex items-center gap-1.5 rounded py-1 pr-1 text-base ${
+          className={`flex items-center gap-1.5 rounded py-1 pr-1 text-[15px] ${
             isTarget ? 'bg-brand/15 ring-1 ring-brand/40' : 'hover:bg-surface-2'
           }`}
         >
@@ -423,7 +423,7 @@ export function DeviceTree({
                 if (e.key === 'Enter') void commitRename(n.id);
                 if (e.key === 'Escape') setRenaming(null);
               }}
-              className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-base text-fg outline-none"
+              className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-[15px] text-fg outline-none"
             />
           ) : (
             <button onClick={() => toggleOpen(n.id)} className="min-w-0 flex-1 truncate py-1 text-left font-normal text-fg">

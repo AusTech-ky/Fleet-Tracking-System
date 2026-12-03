@@ -121,7 +121,7 @@ function RowMenu({ items }: { items: Array<{ label: string; onClick: () => void;
 export function DeviceTree({
   devices, positions, departments, selectedId, loading = false,
   onSelect, onCreateGroup, onRenameGroup, onMoveGroup, onDeleteGroup, onMoveDevices, onRenameDevice, onDeleteDevice,
-  onRestoreDevice, deletedDevices = [], statusFilter, onAddDevice,
+  onRestoreDevice, deletedDevices = [], statusFilter, onAddDevice, onViewHistory,
 }: {
   devices: Device[];
   positions: Record<string, Position>;
@@ -143,6 +143,8 @@ export function DeviceTree({
   /** active motion-state filter from the map tiles; empty = show all */
   statusFilter: Set<MotionState>;
   onAddDevice: () => void;
+  /** Open the period picker for this device's past track. */
+  onViewHistory: (deviceId: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -372,6 +374,7 @@ export function DeviceTree({
             { label: 'Rename', onClick: () => { setDraftName(d.name ?? ''); setRenaming(d.id); } },
             { label: 'Delete', danger: true, onClick: () => void onDeleteDevice(d) },
             { label: 'Show on map', onClick: () => onSelect(d.id) },
+            { label: 'View history…', onClick: () => onViewHistory(d.id) },
             { label: 'Move to…', onClick: () => setMany([d.id], true) },
             ...(d.departmentId ? [{ label: 'Remove from group', onClick: () => void onMoveDevices([d.id], null) }] : []),
           ]}

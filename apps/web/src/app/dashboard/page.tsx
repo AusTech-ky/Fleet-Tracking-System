@@ -13,6 +13,7 @@ import { AddDeviceDialog } from '@/components/AddDeviceDialog';
 import { AlertsPanel } from '@/components/AlertsPanel';
 import { GeofencePanel } from '@/components/GeofencePanel';
 import { Playback } from '@/components/Playback';
+import { HistoryDialog, type HistoryRange } from '@/components/HistoryDialog';
 import { Button } from '@/components/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAction } from '@/components/Toast';
@@ -30,6 +31,13 @@ export default function Dashboard() {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [playbackPos, setPlaybackPos] = useState<Position | null>(null);
+  /**
+   * An explicit request to draw a device's past track. Selecting a device no
+   * longer implies this: fetching a day of positions and zooming out to fit
+   * them is the wrong answer to "where is this van right now?".
+   */
+  const [historyRange, setHistoryRange] = useState<HistoryRange | null>(null);
+  const [historyPickerFor, setHistoryPickerFor] = useState<string | null>(null);
   const [rightPanel, setRightPanel] = useState<'none' | 'alerts' | 'geofences'>('none');
   const [drawMode, setDrawMode] = useState<DrawMode>('none');
   const [pendingShape, setPendingShape] = useState<DrawnShape | null>(null);
@@ -119,13 +127,9 @@ export default function Dashboard() {
   }, [devicesQuery.data, seed, seedAlerts]);
 
   const historyQuery = useQuery({
-    queryKey: ['history', selectedId],
-    enabled: !!selectedId,
-    queryFn: () => {
-      const to = new Date().toISOString();
-      const from = new Date(Date.now() - 24 * 3600_000).toISOString();
-      return api.history(selectedId!, from, to);
-    },
+    queryKey: ['history', historyRange?.deviceId, historyRange?.from, historyRange?.to],
+    enabled: !!historyRange,
+    queryFn: () => api.history(historyRange!.deviceId, historyRange!.from, historyRange!.to),
   });
 
   const imeiFor = useCallback(
@@ -289,7 +293,10 @@ export default function Dashboard() {
     () => (devicesQuery.data ?? []).filter((d) => motionState(d, positions[d.id], Date.now(), inactiveAfterSec) === 'moving').length,
     [devicesQuery.data, positions, inactiveAfterSec],
   );
-  const history = historyQuery.data ?? [];
+  // Only ever show a track that belongs to the device it was requested for.
+  const history = historyRange ? historyQuery.data ?? [] : [];
+  const historyDevice = devicesQuery.data?.find((d) => d.id === historyRange?.deviceId) ?? null;
+  const pickerDevice = devicesQuery.data?.find((d) => d.id === historyPickerFor) ?? null;
   const selectedDevice = devicesQuery.data?.find((d) => d.id === selectedId) ?? null;
   const selectedGroup = departmentsQuery.data?.find((g) => g.id === selectedDevice?.departmentId)?.name;
 
@@ -297,6 +304,15 @@ export default function Dashboard() {
   useEffect(() => {
     if (followId && followId !== selectedId) setFollowId(null);
   }, [selectedId, followId]);
+
+  // A drawn track belongs to one device. Selecting another would leave the
+  // line and the playback marker looking like they describe the new one.
+  useEffect(() => {
+    if (historyRange && selectedId && historyRange.deviceId !== selectedId) {
+      setHistoryRange(null);
+      setPlaybackPos(null);
+    }
+  }, [selectedId, historyRange]);
 
   if (!ready) return null;
 
@@ -381,6 +397,7 @@ export default function Dashboard() {
             deletedDevices={deletedQuery.data ?? []}
             statusFilter={statusFilter}
             onAddDevice={() => { setAddDeviceOpen(true); setSidebarOpen(false); }}
+            onViewHistory={(id) => setHistoryPickerFor(id)}
           />
         </aside>
         <section className="relative min-w-0 flex-1">
@@ -411,12 +428,30 @@ export default function Dashboard() {
               onRename={(name) => renameDevice(selectedDevice.id, name)}
               onAssetType={(t) => setAssetType(selectedDevice.id, t)}
               onDeviceChanged={() => { void queryClient.invalidateQueries({ queryKey: ['devices'] }); }}
+              onViewHistory={() => setHistoryPickerFor(selectedDevice.id)}
               onCenter={() => setFocus({ deviceId: selectedDevice.id, nonce: Date.now() })}
               onToggleFollow={() => setFollowId((f) => (f === selectedDevice.id ? null : selectedDevice.id))}
               onClose={() => { setSelectedId(null); setFollowId(null); }}
             />
           )}
-          {selectedId && drawMode === 'none' && !pendingShape && <Playback history={history} onScrub={setPlaybackPos} />}
+          {historyRange && drawMode === 'none' && !pendingShape && (
+            <div className="absolute bottom-[5.5rem] left-1/2 z-10 flex w-[min(680px,90%)] -translate-x-1/2 items-center gap-2 rounded-lg border border-border bg-surface/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur">
+              <span className="text-fg-muted">
+                History · <span className="font-medium text-fg">{historyDevice?.name?.trim() || historyDevice?.model}</span>
+                {' · '}{historyRange.label}
+              </span>
+              <span className="tabular-nums text-fg-subtle">
+                {historyQuery.isFetching ? 'loading…' : `${history.length} points`}
+              </span>
+              <button
+                onClick={() => { setHistoryRange(null); setPlaybackPos(null); }}
+                className="ml-auto rounded px-1.5 py-0.5 font-medium text-fg-muted hover:bg-surface-2 hover:text-fg"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+          {historyRange && drawMode === 'none' && !pendingShape && <Playback history={history} onScrub={setPlaybackPos} />}
           <AlertsPanel alerts={alerts} open={rightPanel === 'alerts'} imeiFor={imeiFor} onClear={clearAlerts} />
           <GeofencePanel
             open={rightPanel === 'geofences'}
@@ -431,6 +466,13 @@ export default function Dashboard() {
           />
         </section>
       </div>
+
+      <HistoryDialog
+        device={pickerDevice}
+        open={!!historyPickerFor}
+        onClose={() => setHistoryPickerFor(null)}
+        onApply={(range) => { setSelectedId(range.deviceId); setHistoryRange(range); setFollowId(null); }}
+      />
 
       <AddDeviceDialog
         open={addDeviceOpen}

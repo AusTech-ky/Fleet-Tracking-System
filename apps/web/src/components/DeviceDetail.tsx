@@ -20,7 +20,7 @@ const statusTone: Record<string, string> = {
  */
 export function DeviceDetail({
   device, position, groupName, following,
-  onRename, onAssetType, onDeviceChanged, onCenter, onToggleFollow, onClose,
+  onRename, onAssetType, onDeviceChanged, onViewHistory, onCenter, onToggleFollow, onClose,
 }: {
   device: Device;
   position: Position | undefined;
@@ -29,6 +29,8 @@ export function DeviceDetail({
   onRename: (name: string) => Promise<void>;
   onAssetType: (t: AssetType) => Promise<void>;
   onDeviceChanged: () => void;
+  /** Open the period picker for this device's past track. */
+  onViewHistory: () => void;
   onCenter: () => void;
   onToggleFollow: () => void;
   onClose: () => void;
@@ -165,6 +167,14 @@ export function DeviceDetail({
           className="rounded-lg border border-border px-2 py-1.5 text-xs text-fg hover:bg-surface-2"
         >
           ⚙
+        </button>
+        <button
+          onClick={onViewHistory}
+          title="History — draw this vehicle's past track for a period you choose"
+          aria-label="View history"
+          className="rounded-lg border border-border px-2 py-1.5 text-xs text-fg hover:bg-surface-2"
+        >
+          🕘
         </button>
         <button
           onClick={() => setImmobOpen(true)}

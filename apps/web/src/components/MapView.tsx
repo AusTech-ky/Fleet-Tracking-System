@@ -209,7 +209,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
           const { svg, total } = donutSvg(counts);
           const sig = `${total}|${counts.moving}|${counts.stopped}|${counts.parked}|${counts.inactive}`;
           if (el.dataset.sig !== sig) { el.innerHTML = svg; el.dataset.sig = sig; }
-          el.title = `${total} vehicles — ${counts.moving} moving, ${counts.stopped} stopped, ${counts.parked} parked, ${counts.inactive} inactive`;
+          el.dataset.tip = `${total} vehicles — ${counts.moving} moving, ${counts.stopped} stopped, ${counts.parked} parked, ${counts.inactive} inactive`;
         } else {
           const state = p.state as MotionState;
           const name = String(p.name ?? '');
@@ -227,7 +227,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
             el.dataset.sig = sig;
           }
           el.dataset.selected = String(p.deviceId === selectedId);
-          el.title = `${name} — ${MOTION_LABEL[state]}${state === 'moving' ? ` · ${p.speedKph} km/h` : ''}`;
+          el.dataset.tip = `${name} — ${MOTION_LABEL[state]}${state === 'moving' ? ` · ${p.speedKph} km/h` : ''}`;
         }
       }
       // Remove markers for clusters/devices no longer yielded (merged, split, or gone).
@@ -481,7 +481,7 @@ function FleetStatus({
               key={s}
               onClick={() => onToggleStatus(s)}
               aria-pressed={on}
-              title={`${on ? 'Remove' : 'Filter to'} ${MOTION_LABEL[s].toLowerCase()} — ${counts[s]} of ${total}`}
+              data-tip={`${on ? 'Remove' : 'Filter to'} ${MOTION_LABEL[s].toLowerCase()} — ${counts[s]} of ${total}`}
               className={`flex min-w-[5.25rem] flex-col items-center px-3 py-2 transition-colors ${i > 0 ? 'border-l border-border' : ''} ${
                 on ? 'bg-brand/15' : 'hover:bg-surface-2'
               } ${dim ? 'opacity-45' : ''}`}
@@ -498,7 +498,7 @@ function FleetStatus({
       {filtering && (
         <button
           onClick={onClearStatus}
-          title="Clear status filter"
+          data-tip="Clear status filter"
           className="ml-1.5 flex items-center gap-1 self-center rounded-lg border border-border bg-surface/95 px-2.5 py-2 text-xs font-medium text-fg-muted shadow-lg backdrop-blur hover:bg-surface-2 hover:text-fg"
         >
           <span aria-hidden>✕</span> Clear
@@ -572,7 +572,7 @@ function MapToolbar({
           aria-haspopup="menu"
           aria-expanded={layersOpen}
           aria-label={`Map type: ${current}`}
-          title={`Map type: ${current}`}
+          data-tip={`Map type: ${current}`}
           className={`${btn} ${layersOpen ? 'bg-surface-2' : ''}`}
         >
           {/* layers icon */}
@@ -586,7 +586,7 @@ function MapToolbar({
           onClick={onFitAll}
           disabled={fitDisabled}
           aria-label="Zoom to fit all vehicles"
-          title="Zoom to fit all vehicles"
+          data-tip="Zoom to fit all vehicles"
           className={`${btn} border-l border-border`}
         >
           {/* fit / frame icon */}
@@ -600,7 +600,7 @@ function MapToolbar({
           onClick={onToggleFullscreen}
           aria-label={fullscreen ? 'Exit full screen (Esc)' : 'Full screen'}
           aria-pressed={fullscreen}
-          title={fullscreen ? 'Exit full screen (Esc)' : 'Full screen'}
+          data-tip={fullscreen ? 'Exit full screen (Esc)' : 'Full screen'}
           className={`${btn} border-l border-border`}
         >
           {fullscreen ? (

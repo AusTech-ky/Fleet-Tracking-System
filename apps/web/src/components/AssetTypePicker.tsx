@@ -36,7 +36,7 @@ export function AssetTypePicker({
             role="radio"
             aria-checked={on}
             aria-label={ASSET_LABEL[t]}
-            title={ASSET_LABEL[t]}
+            data-tip={ASSET_LABEL[t]}
             disabled={disabled}
             onClick={() => onChange(t)}
             className={`grid ${disc} place-items-center rounded-full transition-all disabled:opacity-50 ${

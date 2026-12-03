@@ -150,7 +150,7 @@ export function ReportingProfilePanel({ device, open, onClose }: { device: Devic
           <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Network</div>
           <div className="flex overflow-hidden rounded-lg border border-border">
             {NETWORKS.map((n) => (
-              <button key={n.id} title={n.hint} disabled={busy} onClick={() => setNetwork(n.id)}
+              <button key={n.id} data-tip={n.hint} disabled={busy} onClick={() => setNetwork(n.id)}
                 className={`whitespace-nowrap px-3 py-1.5 transition-colors ${network === n.id ? 'bg-brand text-brand-fg' : 'text-fg-muted hover:bg-surface-2'}`}>
                 {n.label}
               </button>
@@ -198,7 +198,7 @@ export function ReportingProfilePanel({ device, open, onClose }: { device: Devic
           return (
             <div key={f.key} className="flex flex-col gap-0.5">
               <label className="flex items-center gap-3 text-sm">
-                <span className="w-32 shrink-0 text-fg-muted" title={f.hint}>{f.label}</span>
+                <span className="w-32 shrink-0 text-fg-muted" data-tip={f.hint}>{f.label}</span>
                 {/* Input + unit as one control: the unit sits inside the field's
                     right edge, so it can't drift away from its number. */}
                 <span className={`flex min-w-0 flex-1 items-center rounded-md border bg-surface focus-within:ring-2 focus-within:ring-brand/30 ${

@@ -350,7 +350,7 @@ export function DeviceTree({
           <button
             onClick={() => onSelect(d.id)}
             onDoubleClick={(e) => { e.preventDefault(); setDraftName(d.name ?? ''); setRenaming(d.id); }}
-            title="Double-click to rename"
+            data-tip="Double-click to rename"
             className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
           >
             {/* The same mark the map draws (.fleet-dot): a disc in the motion
@@ -359,7 +359,7 @@ export function DeviceTree({
                 themes. */}
             <span
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-surface text-white shadow-sm ${tone.cls}`}
-              title={`${ASSET_LABEL[d.assetType ?? 'car']} — ${tone.title}`}
+              data-tip={`${ASSET_LABEL[d.assetType ?? 'car']} — ${tone.title}`}
             >
               <AssetGlyph type={d.assetType ?? 'car'} size={14} />
             </span>
@@ -549,14 +549,14 @@ export function DeviceTree({
             <div className="pb-1">
               {deletedDevices.map((d) => (
                 <div key={d.id} className="flex items-center gap-1.5 py-1 pl-7 pr-1 text-sm text-fg-subtle">
-                  <span className="min-w-0 flex-1 truncate line-through" title={`${d.model} · ${d.imei}`}>{displayName(d)}</span>
-                  <span className="shrink-0 text-xs" title={d.deletedAt ? new Date(d.deletedAt).toLocaleString() : ''}>
+                  <span className="min-w-0 flex-1 truncate line-through" data-tip={`${d.model} · ${d.imei}`}>{displayName(d)}</span>
+                  <span className="shrink-0 text-xs" data-tip={d.deletedAt ? new Date(d.deletedAt).toLocaleString() : ''}>
                     {d.deletedAt ? relativeTime(d.deletedAt) : ''}
                   </span>
                   <button
                     onClick={() => void onRestoreDevice(d)}
                     className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-brand hover:bg-brand/10"
-                    title="Restore this device and its history"
+                    data-tip="Restore this device and its history"
                   >
                     Restore
                   </button>

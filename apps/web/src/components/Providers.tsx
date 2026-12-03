@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ToastProvider } from './Toast';
+import { TooltipLayer } from './TooltipLayer';
 import { FleetSettingsProvider } from '@/lib/fleet-settings';
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -11,7 +12,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <FleetSettingsProvider>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {children}
+          <TooltipLayer />
+        </ToastProvider>
       </FleetSettingsProvider>
     </QueryClientProvider>
   );

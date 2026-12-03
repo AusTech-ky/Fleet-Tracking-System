@@ -86,11 +86,11 @@ export function DeviceDetail({
           ) : (
             <button
               onClick={() => { setDraft(device.name ?? ''); setEditing(true); }}
-              title="Rename device"
+              data-tip="Rename device"
               aria-label="Rename device"
               className="group flex w-full items-center gap-1.5 rounded-md text-left hover:bg-surface-2"
             >
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-fg-muted" title={ASSET_LABEL[device.assetType ?? 'car']}>
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-fg-muted" data-tip={ASSET_LABEL[device.assetType ?? 'car']}>
                 <AssetGlyph type={device.assetType ?? 'car'} size={14} />
               </span>
               <span className="truncate text-sm font-semibold text-fg">{device.name?.trim() || device.model}</span>
@@ -162,7 +162,7 @@ export function DeviceDetail({
       <div className="flex gap-1.5 border-t border-border p-2">
         <button
           onClick={() => setConfigOpen(true)}
-          title="Reporting settings — how often this tracker sends its position"
+          data-tip="Reporting settings — how often this tracker sends its position"
           aria-label="Reporting settings"
           className="rounded-lg border border-border px-2 py-1.5 text-xs text-fg hover:bg-surface-2"
         >
@@ -170,7 +170,7 @@ export function DeviceDetail({
         </button>
         <button
           onClick={onViewHistory}
-          title="History — draw this vehicle's past track for a period you choose"
+          data-tip="History — draw this vehicle's past track for a period you choose"
           aria-label="View history"
           className="rounded-lg border border-border px-2 py-1.5 text-xs text-fg hover:bg-surface-2"
         >
@@ -178,7 +178,7 @@ export function DeviceDetail({
         </button>
         <button
           onClick={() => setImmobOpen(true)}
-          title="Immobilizer — remotely cut or restore the engine"
+          data-tip="Immobilizer — remotely cut or restore the engine"
           aria-label="Immobilizer"
           className="rounded-lg border border-border px-2 py-1.5 text-xs text-fg hover:border-danger/50 hover:bg-danger/10 hover:text-danger"
         >

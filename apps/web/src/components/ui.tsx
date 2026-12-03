@@ -63,7 +63,7 @@ export const PasswordInput = forwardRef<
         onClick={() => setShown((v) => !v)}
         aria-label={shown ? 'Hide password' : 'Show password'}
         aria-pressed={shown}
-        title={shown ? 'Hide password' : 'Show password'}
+        data-tip={shown ? 'Hide password' : 'Show password'}
         className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-lg text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
       >
         <EyeIcon off={shown} />

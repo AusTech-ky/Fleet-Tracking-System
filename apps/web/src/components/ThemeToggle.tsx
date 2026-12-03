@@ -20,7 +20,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     <button
       onClick={toggle}
       aria-label="Toggle theme"
-      title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
+      data-tip={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
       className={`grid h-8 w-8 place-items-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg ${className}`}
     >
       {theme === 'dark' ? '☀️' : '🌙'}

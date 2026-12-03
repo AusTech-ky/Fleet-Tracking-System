@@ -38,7 +38,7 @@ export function AlertsPanel({
           <button
             onClick={onClear}
             className="rounded-md px-2 py-1 text-xs font-medium text-fg-muted hover:bg-danger/10 hover:text-danger"
-            title="Clear all alerts (admin)"
+            data-tip="Clear all alerts (admin)"
           >
             Clear
           </button>

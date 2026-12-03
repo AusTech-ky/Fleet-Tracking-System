@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl, { Map as MlMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { DEFAULT_CENTER, DEFAULT_ZOOM, DEFAULT_BASEMAP } from '@/lib/config';
+
+/** Zoom level used when the camera settles on a single vehicle. */
+const VEHICLE_ZOOM = 14;
 import { circleToPolygon, haversineMeters } from '@/lib/geo';
 import { BASEMAPS, BASEMAP_LAYER_IDS, BASEMAP_VISIBLE, buildBaseStyle, type BasemapId } from '@/lib/basemaps';
 import type { Position, Geofence, DrawMode, DrawnShape, Device } from '@/lib/types';
@@ -25,10 +28,15 @@ interface Props {
   /** one-shot "pan to this device" request; bump the nonce to re-trigger */
   /**
    * One-shot camera request. One device pans to it; several zoom out far
-   * enough to hold all of them. `nonce` is what makes it fire — the same set
-   * asked for twice must still move the camera back.
+   * enough to hold all of them; an empty list returns to the map's opening
+   * view. `nonce` is what makes it fire — the same set asked for twice must
+   * still move the camera back.
+   *
+   * `tighten` marks a request that came from the selection *shrinking*, where
+   * closing in on what is left is the whole point. Without it the camera never
+   * zooms in past where the user already was.
    */
-  focus: { deviceIds: string[]; nonce: number } | null;
+  focus: { deviceIds: string[]; nonce: number; tighten?: boolean } | null;
   onSelect: (deviceId: string) => void;
   onShapeDrawn: (shape: DrawnShape) => void;
   /** true while the map is in full-screen focus mode (chrome hidden) */
@@ -278,13 +286,23 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
   useEffect(() => {
     const m = map.current;
     if (!m || !focus) return;
+    // Nothing selected any more: sitting zoomed in on a vehicle the user just
+    // deselected is the one view they definitely didn't ask for.
+    if (focus.deviceIds.length === 0) {
+      m.easeTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, duration: 600 });
+      return;
+    }
     // A device with no last-known position has nowhere to fly to; drop it
     // rather than letting it collapse the bounds onto null island.
     const pts = focus.deviceIds.map((id) => positions[id]).filter((p) => !!p);
     if (pts.length === 0) return;
     if (pts.length === 1) {
       const pos = pts[0]!;
-      m.easeTo({ center: [pos.longitude, pos.latitude], zoom: Math.max(m.getZoom(), 14), duration: 600 });
+      // Dropping back to one vehicle closes in on it. Going *to* one vehicle
+      // only ever zooms in: the user may already be nearer than VEHICLE_ZOOM
+      // and asked to be taken there, not pulled back out.
+      const zoom = focus.tighten ? VEHICLE_ZOOM : Math.max(m.getZoom(), VEHICLE_ZOOM);
+      m.easeTo({ center: [pos.longitude, pos.latitude], zoom, duration: 600 });
     } else {
       // Two or more: frame all of them. maxZoom keeps a cluster of vehicles
       // parked side by side from zooming in to street level.

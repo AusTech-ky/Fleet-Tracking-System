@@ -42,7 +42,7 @@ export default function Dashboard() {
   const [drawMode, setDrawMode] = useState<DrawMode>('none');
   const [pendingShape, setPendingShape] = useState<DrawnShape | null>(null);
   const [followId, setFollowId] = useState<string | null>(null);
-  const [focus, setFocus] = useState<{ deviceIds: string[]; nonce: number } | null>(null);
+  const [focus, setFocus] = useState<{ deviceIds: string[]; nonce: number; tighten?: boolean } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile drawer
   const [addDeviceOpen, setAddDeviceOpen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
@@ -398,7 +398,7 @@ export default function Dashboard() {
             statusFilter={statusFilter}
             onAddDevice={() => { setAddDeviceOpen(true); setSidebarOpen(false); }}
             onViewHistory={(id) => setHistoryPickerFor(id)}
-            onZoomTo={(ids) => setFocus({ deviceIds: ids, nonce: Date.now() })}
+            onZoomTo={(ids, tighten) => setFocus({ deviceIds: ids, nonce: Date.now(), tighten })}
           />
         </aside>
         <section className="relative min-w-0 flex-1">

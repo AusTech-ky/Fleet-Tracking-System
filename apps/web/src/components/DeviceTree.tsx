@@ -146,10 +146,12 @@ export function DeviceTree({
   /** Open the period picker for this device's past track. */
   onViewHistory: (deviceId: string) => void;
   /**
-   * Bring these devices into view without opening any device's card. Called
-   * with every ticked device, so the camera frames the whole selection.
+   * Frame these devices without opening any device's card. Called with the
+   * whole ticked selection — empty when the last one is cleared, which sends
+   * the map back to its opening view. `tighten` says the selection shrank, so
+   * the camera should close in on what is left rather than hold its distance.
    */
-  onZoomTo: (deviceIds: string[]) => void;
+  onZoomTo: (deviceIds: string[], tighten?: boolean) => void;
 }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -337,11 +339,13 @@ export function DeviceTree({
           onChange={() => {
             const next = !checked.has(d.id);
             setMany([d.id], next);
-            // Ticking a vehicle brings it into view — along with everything
-            // already ticked, so a second tick zooms out to hold both rather
-            // than jumping off the first. Unticking must not move the camera:
-            // clearing a selection is not a request to go anywhere.
-            if (next) onZoomTo([...checked, d.id]);
+            // The camera always frames exactly what is ticked. A second tick
+            // zooms out to hold both rather than jumping off the first; an
+            // untick drops that vehicle back out of view, and unticking the
+            // last one returns to the map's opening view.
+            const sel = new Set(checked);
+            if (next) sel.add(d.id); else sel.delete(d.id);
+            onZoomTo([...sel], !next);
           }}
           label={`Select ${displayName(d)}`}
         />
@@ -428,7 +432,9 @@ export function DeviceTree({
           <TriCheck state={checkState(ids)} onChange={() => {
               const on = checkState(ids) !== 'on';
               setMany(ids, on);
-              if (on) onZoomTo([...new Set([...checked, ...ids])]);
+              const sel = new Set(checked);
+              ids.forEach((id) => (on ? sel.add(id) : sel.delete(id)));
+              onZoomTo([...sel], !on);
             }}
             label={`Select all in ${n.name}`} />
           <span className="shrink-0 text-fg-subtle">{open ? '📂' : '📁'}</span>
@@ -593,7 +599,8 @@ export function DeviceTree({
               const v = e.target.value;
               e.currentTarget.value = '';
               if (!v) return;
-              void onMoveDevices([...checked], v === UNGROUPED ? null : v).then(() => setChecked(new Set()));
+              void onMoveDevices([...checked], v === UNGROUPED ? null : v)
+                .then(() => { setChecked(new Set()); onZoomTo([], true); });
             }}
             className="min-w-0 flex-1 rounded-md border border-border bg-surface px-1.5 py-1 text-sm text-fg"
           >
@@ -601,7 +608,7 @@ export function DeviceTree({
             {departments.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             <option value={UNGROUPED}>— Ungrouped —</option>
           </select>
-          <button onClick={() => setChecked(new Set())}
+          <button onClick={() => { setChecked(new Set()); onZoomTo([], true); }}
             className="shrink-0 rounded-md px-1.5 py-1 text-sm text-fg-muted hover:bg-surface hover:text-fg">Clear</button>
         </div>
       )}

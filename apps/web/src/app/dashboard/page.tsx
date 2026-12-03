@@ -424,8 +424,9 @@ export default function Dashboard() {
             drawMode={drawMode}
             followId={followId}
             focus={focus}
-            selectedCount={checkedDevices.size}
+            selectedIds={checkedDevices}
             onClearSelection={clearSelection}
+            onFocusDevices={(ids) => setFocus({ deviceIds: ids, nonce: Date.now(), tighten: true })}
             onSelect={selectDevice}
             onShapeDrawn={onShapeDrawn}
             fullscreen={focusMode}

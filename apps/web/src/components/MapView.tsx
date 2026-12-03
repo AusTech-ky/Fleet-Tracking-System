@@ -37,9 +37,11 @@ interface Props {
    * zooms in past where the user already was.
    */
   focus: { deviceIds: string[]; nonce: number; tighten?: boolean } | null;
-  /** number of vehicles ticked in the sidebar; 0 hides the selection chip */
-  selectedCount: number;
+  /** vehicles ticked in the sidebar; empty hides the selection chip */
+  selectedIds: Set<string>;
   onClearSelection: () => void;
+  /** frame exactly these vehicles (used when a status pill narrows the set) */
+  onFocusDevices: (deviceIds: string[]) => void;
   onSelect: (deviceId: string) => void;
   onShapeDrawn: (shape: DrawnShape) => void;
   /** true while the map is in full-screen focus mode (chrome hidden) */
@@ -57,7 +59,7 @@ interface Props {
  * line. WebGL handles thousands of markers; here we update in place rather than
  * re-adding, so live pushes are cheap.
  */
-export function MapView({ positions, devices, selectedId, history, geofences, playback, drawMode, followId, focus, selectedCount, onClearSelection, onSelect, onShapeDrawn, fullscreen, onToggleFullscreen, statusFilter, onToggleStatus, onClearStatus }: Props) {
+export function MapView({ positions, devices, selectedId, history, geofences, playback, drawMode, followId, focus, selectedIds, onClearSelection, onFocusDevices, onSelect, onShapeDrawn, fullscreen, onToggleFullscreen, statusFilter, onToggleStatus, onClearStatus }: Props) {
   const inactiveAfterSec = useInactiveAfterSec();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
@@ -464,7 +466,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
           when the device card occupies that corner. */}
       <FleetStatus devices={devices} positions={positions} clock={clock} offsetForCard={!!selectedId}
         statusFilter={statusFilter} onToggleStatus={onToggleStatus} onClearStatus={onClearStatus}
-        selectedCount={selectedCount} onClearSelection={onClearSelection} />
+        selectedIds={selectedIds} onClearSelection={onClearSelection} onFocusDevices={onFocusDevices} />
     </div>
   );
 }
@@ -479,7 +481,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
  */
 function FleetStatus({
   devices, positions, clock, offsetForCard, statusFilter, onToggleStatus, onClearStatus,
-  selectedCount, onClearSelection,
+  selectedIds, onClearSelection, onFocusDevices,
 }: {
   devices: Device[];
   positions: Record<string, Position>;
@@ -489,20 +491,48 @@ function FleetStatus({
   statusFilter: Set<MotionState>;
   onToggleStatus: (s: MotionState) => void;
   onClearStatus: () => void;
-  /** how many vehicles are ticked in the sidebar — i.e. what the camera is framing */
-  selectedCount: number;
+  /** vehicles ticked in the sidebar; when any are, the counts describe only them */
+  selectedIds: Set<string>;
   onClearSelection: () => void;
+  onFocusDevices: (deviceIds: string[]) => void;
 }) {
   const inactiveAfterSec = useInactiveAfterSec();
+  const selectedCount = selectedIds.size;
+  /**
+   * Tick some vehicles and the pills stop describing the fleet and start
+   * describing your selection — otherwise "Moving 12" next to two chosen vans
+   * is answering a question nobody asked.
+   */
+  const scope = useMemo(
+    () => (selectedCount === 0 ? devices : devices.filter((d) => selectedIds.has(d.id))),
+    [devices, selectedIds, selectedCount],
+  );
+  const stateOf = (d: Device) => motionState(d, positions[d.id], Date.now(), inactiveAfterSec);
   const counts = useMemo(() => {
     const now = Date.now();
     const c: Record<MotionState, number> = { moving: 0, stopped: 0, parked: 0, inactive: 0 };
-    for (const d of devices) c[motionState(d, positions[d.id], now, inactiveAfterSec)]++;
+    for (const d of scope) c[motionState(d, positions[d.id], now, inactiveAfterSec)]++;
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [devices, positions, clock, inactiveAfterSec]);
-  const total = devices.length;
+  }, [scope, positions, clock, inactiveAfterSec]);
+  const total = scope.length;
   const filtering = statusFilter.size > 0;
+
+  /**
+   * Clicking a pill filters as it always did, and — once a selection exists —
+   * also pulls the camera onto whatever survives the filter, so "Moving 1"
+   * takes you to that one vehicle. Clicking the pill off again widens back to
+   * the whole selection.
+   */
+  const focusForFilter = (s: MotionState) => {
+    if (selectedCount === 0) return;
+    const next = new Set(statusFilter);
+    if (next.has(s)) next.delete(s); else next.add(s);
+    const ids = scope.filter((d) => next.size === 0 || next.has(stateOf(d))).map((d) => d.id);
+    // No vehicles of that status: leave the camera alone rather than reading
+    // the empty list as "nothing is selected, go back to the opening view".
+    if (ids.length > 0) onFocusDevices(ids);
+  };
 
   return (
     <div
@@ -521,7 +551,7 @@ function FleetStatus({
           return (
             <button
               key={s}
-              onClick={() => onToggleStatus(s)}
+              onClick={() => { onToggleStatus(s); focusForFilter(s); }}
               aria-pressed={on}
               data-tip={`${on ? 'Remove' : 'Filter to'} ${MOTION_LABEL[s].toLowerCase()} — ${counts[s]} of ${total}`}
               className={`group flex items-center gap-2 rounded-full py-2 pl-4 pr-2 text-sm font-semibold shadow-lg ring-1 ring-inset ring-white/20 transition-all duration-150 active:translate-y-0 active:shadow-md ${MOTION_PILL[s]} ${MOTION_ON[s]} ${
@@ -556,7 +586,7 @@ function FleetStatus({
           className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-brand py-2 pl-4 pr-1.5 text-sm font-semibold text-brand-fg shadow-lg ring-1 ring-inset ring-white/20"
         >
           <span className="cap-center">
-            {selectedCount} {selectedCount === 1 ? 'vehicle' : 'vehicles'} in view
+            {selectedCount} {selectedCount === 1 ? 'vehicle' : 'vehicles'} selected
           </span>
           <button
             onClick={onClearSelection}

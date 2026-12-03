@@ -70,3 +70,73 @@ did not match.
 format rules), `devices.service.ts` (`setSim`, `assertIccidFree`),
 `apps/web/src/lib/sim.ts` (mirrored validation),
 `apps/web/src/components/SimPanel.tsx` (the single-device equivalent).
+
+---
+
+## Reconcile the four competing notions of "inactive"
+
+**Why.** The system currently answers "is this device inactive?" in four
+different places, with four thresholds, measuring three different things. They
+were each right in isolation and are confusing together.
+
+| Notion | Means | Threshold | Where |
+|---|---|---|---|
+| Not connected | no open TCP socket right now | 90s Redis TTL, 30s heartbeat | `services/ingestion/src/presence.ts` |
+| Stale | last position older than 2 min | 120s, hard-coded | `apps/web/src/lib/format.ts` (`isStale`) |
+| Inactive (fleet tiles, map dot) | last fix older than 10 min, or none ever, or suspended/retired | `INACTIVE_AFTER_SEC = 600`, hard-coded | `apps/web/src/lib/motion.ts` |
+| `device_offline` alert | stopped reporting | `offlineAfterSec`, default 600, per tenant, min 30 | `services/control-plane/src/engine/alerts.ts` |
+
+Two of these default to 600 seconds, which makes them look linked. They are
+not: raising the alert threshold in Settings leaves the map and the tiles going
+black at ten minutes regardless.
+
+**Scope.**
+
+1. **Split the Inactive tile.** "Never reported" and "reported, but not in the
+   last 10 minutes" are pooled into one black number. They are entirely
+   different problems — a commissioning failure versus a van in a garage — and
+   the tile cannot currently tell you which you have. This is the part with
+   real operational value; do it even if the rest is deferred.
+2. **Let presence inform the motion state.** `motionState()` never looks at
+   `connectedSince`, so a tracker that is connected right now and waiting for
+   its first GPS fix is shown identically to one with a dead SIM. The device
+   detail card already distinguishes these (see `NoPositionYet`); the map dot
+   and the tiles do not.
+3. **Decide whether the thresholds should be one setting or deliberately
+   several**, then make the code say so. If they stay separate, name them so it
+   is obvious they are unrelated. If they unify, `offlineAfterSec` is the one
+   that is already per tenant and already has a UI.
+4. Consider whether `isStale` earns its place at all once the above is done —
+   120s amber on a tracker with a 5-minute reporting interval is noise.
+
+**Careful about.** `status` means two unrelated things in conversation: the
+administrative `DeviceStatus` (`provisioned`/`active`/`suspended`/`retired`,
+which gates whether ingestion accepts the IMEI) and the motion state shown in
+the UI. A device sitting in status `active` having never sent a byte is normal.
+Do not collapse these.
+
+**Done when.** An operator can tell at a glance how many devices have never
+reported versus have gone quiet, and changing a threshold changes it
+everywhere it ought to.
+
+---
+
+## Bug: the offline sweep ignores the tenant's configured threshold
+
+`telemetry.consumer.ts:139` passes `DEFAULT_ALERT_CONFIG` to
+`alertEngine.sweepOffline()`, so the sweep always uses the hard-coded 600
+seconds — even though `offlineAfterSec` is stored per tenant, validated
+(`@Min(30)`), and editable in Settings.
+
+So an operator can change the device-offline threshold, see it saved, see it
+reflected in the UI, and have it never take effect.
+
+The sweep is tenant-agnostic by construction (it walks per-device state and
+carries each device's tenant on the emitted alert), so the fix is not quite a
+one-liner: the sweep needs the right config *per device*, which means loading
+alert configs per tenant and selecting by the device's own tenant. Small, but
+it needs a test that two tenants with different thresholds alert at different
+times — otherwise the same bug comes straight back.
+
+Low risk, real user-visible wrongness. Worth doing before the next tranche of
+alerting work.

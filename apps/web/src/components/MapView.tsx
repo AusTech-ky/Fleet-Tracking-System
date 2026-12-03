@@ -138,6 +138,9 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
       type: 'FeatureCollection',
       features: Object.entries(positions).flatMap(([deviceId, pos]) => {
         const device = deviceById.get(deviceId);
+        // Ticking vehicles narrows the map to them. Panning to a van is no use
+        // if it arrives buried in forty markers you didn't ask about.
+        if (selectedIds.size > 0 && !selectedIds.has(deviceId)) return [];
         const state = motionState(device ?? ({ status: 'active' } as Device), pos, now, inactiveAfterSec);
         if (statusFilter.size > 0 && !statusFilter.has(state)) return [];
         return [{
@@ -157,7 +160,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
       }),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [positions, deviceById, clock, statusFilter, inactiveAfterSec]);
+  }, [positions, deviceById, clock, statusFilter, selectedIds, inactiveAfterSec]);
 
   // Push features into the clustered source (created on first use).
   useEffect(() => {
@@ -330,13 +333,17 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
     m.easeTo({ center: [followPos.longitude, followPos.latitude], duration: 800 });
   }, [followId, followPos?.longitude, followPos?.latitude]);
 
-  /** Zoom out to fit every device currently on the map. */
+  /**
+   * Zoom out to fit every vehicle currently drawn — the features, not every
+   * known position. With a selection or a status filter on, fitting to the
+   * hidden ones would frame a lot of empty water.
+   */
   const fitAll = () => {
     const m = map.current;
-    const list = Object.values(positions);
-    if (!m || list.length === 0) return;
+    const feats = vehicleFeatures.features;
+    if (!m || feats.length === 0) return;
     const b = new maplibregl.LngLatBounds();
-    list.forEach((p) => b.extend([p.longitude, p.latitude]));
+    feats.forEach((f) => b.extend((f.geometry as GeoJSON.Point).coordinates as [number, number]));
     m.fitBounds(b, { padding: 80, maxZoom: 15, duration: 600 });
   };
 
@@ -457,7 +464,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
         basemap={basemap}
         onBasemap={setBasemap}
         onFitAll={fitAll}
-        fitDisabled={Object.keys(positions).length === 0}
+        fitDisabled={vehicleFeatures.features.length === 0}
         fullscreen={fullscreen}
         onToggleFullscreen={onToggleFullscreen}
       />

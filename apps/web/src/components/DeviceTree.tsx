@@ -390,13 +390,15 @@ export function DeviceTree({
             </span>
             <span className={`truncate ${active ? 'font-medium' : ''}`}>{displayName(d)}</span>
             {pos && pos.speedKph > 0 && (
-              // Current speed. The unit is left off to keep the row narrow, so
-              // the tooltip carries it — a bare number here reads as a mystery.
+              // Current speed. The unit rides along at a smaller size: a bare
+              // number here reads as a mystery, and it is the only place in the
+              // app where a speed was shown without one.
               <span
-                className="ml-auto shrink-0 tabular-nums text-fg-subtle"
+                className="ml-auto shrink-0 whitespace-nowrap tabular-nums text-fg-subtle"
                 data-tip={`Travelling at ${pos.speedKph} km/h`}
               >
                 {pos.speedKph}
+                <span className="ml-0.5 text-[10px] text-fg-subtle">km/h</span>
               </span>
             )}
           </button>

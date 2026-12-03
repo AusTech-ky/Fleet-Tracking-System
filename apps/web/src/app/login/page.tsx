@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Button, Card, Input } from '@/components/ui';
+import { Button, Card, Input, PasswordInput } from '@/components/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 /**
@@ -11,11 +11,11 @@ import { ThemeToggle } from '@/components/ThemeToggle';
  * would be a new type every render, forcing React to remount the input on
  * each keystroke and lose focus.
  */
-function Field({ label, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+function Field({ label, type, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-xs font-medium text-fg-muted">{label}</span>
-      <Input {...props} />
+      {type === 'password' ? <PasswordInput {...props} /> : <Input type={type} {...props} />}
     </label>
   );
 }

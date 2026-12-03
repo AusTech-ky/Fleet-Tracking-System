@@ -1,5 +1,5 @@
 'use client';
-import { forwardRef, useEffect } from 'react';
+import { forwardRef, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 /** Token-based primitives (theme-aware via CSS variables). */
@@ -32,6 +32,60 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
     );
   },
 );
+
+/**
+ * A password field with a show/hide toggle.
+ *
+ * Masking defends against someone reading over your shoulder, which is not
+ * always the threat — an admin setting someone else's password, or anyone on
+ * a phone keyboard, is far more likely to mistype than to be overlooked. The
+ * toggle makes that the user's call. It always starts masked, and the state is
+ * per-field and never persisted.
+ */
+export const PasswordInput = forwardRef<
+  HTMLInputElement,
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>
+>(function PasswordInput({ className = '', ...props }, ref) {
+  const [shown, setShown] = useState(false);
+  const id = useId();
+  return (
+    <div className="relative">
+      <Input
+        ref={ref}
+        type={shown ? 'text' : 'password'}
+        // Leave room for the toggle so a long value never runs underneath it.
+        className={`pr-9 ${className}`}
+        aria-describedby={id}
+        {...props}
+      />
+      <button
+        type="button" // never submit the form this sits in
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-pressed={shown}
+        title={shown ? 'Hide password' : 'Show password'}
+        className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-lg text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+      >
+        <EyeIcon off={shown} />
+      </button>
+      <span id={id} className="sr-only">
+        {shown ? 'Password is visible' : 'Password is hidden'}
+      </span>
+    </div>
+  );
+});
+
+/** Eye / eye-with-slash. `off` shows the struck-through eye (i.e. click to hide). */
+function EyeIcon({ off }: { off: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+      {off && <path d="m3 3 18 18" />}
+    </svg>
+  );
+}
 
 export function Card({ className = '', ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={`rounded-xl border border-border bg-surface shadow-sm ${className}`} {...props} />;

@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useAction } from '@/components/Toast';
-import { Button, Card, Input, Badge } from '@/components/ui';
+import { Button, Card, Input, PasswordInput, Badge } from '@/components/ui';
 import { splitDuration, toSeconds, formatDuration, type DurationUnit } from '@/lib/duration';
 import type { Role, Department } from '@/lib/types';
 
@@ -409,8 +409,8 @@ function TeamSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
                 <td className="px-3 py-2 text-right">
                   {resetFor === u.id ? (
                     <div className="flex items-center justify-end gap-1.5">
-                      <Input
-                        autoFocus type="password" placeholder="new password (min 8)" value={newPw}
+                      <PasswordInput
+                        autoFocus placeholder="new password (min 8)" value={newPw}
                         onChange={(e) => setNewPw(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') void savePassword(u.id, u.email); if (e.key === 'Escape') { setResetFor(null); setNewPw(''); } }}
                         className="w-44 py-1 text-xs"
@@ -435,7 +435,7 @@ function TeamSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <Input className="max-w-52" placeholder="new.user@email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Input className="max-w-40" type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordInput className="max-w-40" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <select value={role} onChange={(e) => setRole(e.target.value as Role)}
           className="rounded-md border border-border bg-surface px-2 py-2 text-sm text-fg">
           <option value="operator">operator</option>

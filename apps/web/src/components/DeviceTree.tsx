@@ -336,7 +336,7 @@ export function DeviceTree({
         onDragStart={(e) => startDeviceDrag(e, d)}
         onDragEnd={() => { drag.current = null; setDropTarget(null); }}
         style={{ paddingLeft: devicePad(depth) }}
-        className={`group relative flex cursor-grab items-center gap-2 rounded py-1 pr-1 text-[15px] active:cursor-grabbing ${
+        className={`group relative flex cursor-grab items-center gap-2 rounded py-1 pr-1 text-[13px] active:cursor-grabbing ${
           active ? 'bg-brand/10 text-fg' : 'text-fg-muted hover:bg-surface-2'
         }`}
       >
@@ -369,7 +369,7 @@ export function DeviceTree({
             }}
             onClick={(e) => e.stopPropagation()}
             aria-label={`Rename ${displayName(d)}`}
-            className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-[15px] text-fg outline-none"
+            className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-[13px] text-fg outline-none"
           />
         ) : (
           <button
@@ -394,11 +394,11 @@ export function DeviceTree({
               // number here reads as a mystery, and it is the only place in the
               // app where a speed was shown without one.
               <span
-                className="ml-auto shrink-0 whitespace-nowrap tabular-nums text-fg-subtle"
+                className="ml-auto shrink-0 whitespace-nowrap text-[11px] tabular-nums text-fg-subtle"
                 data-tip={`Travelling at ${pos.speedKph} km/h`}
               >
                 {pos.speedKph}
-                <span className="ml-0.5 text-[10px] text-fg-subtle">km/h</span>
+                <span className="ml-0.5 text-[9px]">km/h</span>
               </span>
             )}
           </button>
@@ -433,7 +433,7 @@ export function DeviceTree({
           onDragLeave={() => setDropTarget((t) => (t === n.id ? null : t))}
           onDrop={(e) => { e.preventDefault(); void handleDrop(n.id); }}
           style={{ paddingLeft: groupPad(depth) }}
-          className={`flex items-center gap-1.5 rounded py-1 pr-1 text-[15px] ${
+          className={`flex items-center gap-1.5 rounded py-1 pr-1 text-[13px] ${
             isTarget ? 'bg-brand/15 ring-1 ring-brand/40' : 'hover:bg-surface-2'
           }`}
         >
@@ -466,7 +466,7 @@ export function DeviceTree({
                 if (e.key === 'Enter') void commitRename(n.id);
                 if (e.key === 'Escape') setRenaming(null);
               }}
-              className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-[15px] text-fg outline-none"
+              className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-[13px] text-fg outline-none"
             />
           ) : (
             <button onClick={() => toggleOpen(n.id)} className="min-w-0 flex-1 truncate py-1 text-left font-normal text-fg">
@@ -474,7 +474,7 @@ export function DeviceTree({
             </button>
           )}
 
-          <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-sm tabular-nums text-fg-muted">
+          <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[11px] tabular-nums text-fg-muted">
             {n.subtreeDevices.length}
           </span>
 
@@ -528,18 +528,18 @@ export function DeviceTree({
       {/* header */}
       <div className="flex flex-col gap-2 border-b border-border p-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold uppercase tracking-wide text-fg-subtle">Devices</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Devices</span>
           <div className="flex items-center gap-1">
             <button onClick={onAddDevice}
-              className="rounded-md px-1.5 py-0.5 text-sm font-medium text-brand hover:bg-brand/10">+ Device</button>
+              className="rounded-md px-1.5 py-0.5 text-[13px] font-medium text-brand hover:bg-brand/10">+ Device</button>
             <button onClick={() => { setDraftName(''); setAddingUnder(null); }}
-              className="rounded-md px-1.5 py-0.5 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg">+ Group</button>
+              className="rounded-md px-1.5 py-0.5 text-[13px] text-fg-muted hover:bg-surface-2 hover:text-fg">+ Group</button>
           </div>
         </div>
         <Input type="search" placeholder="Search name, IMEI, model, status…" value={query}
-          onChange={(e) => setQuery(e.target.value)} className="py-1.5 text-sm" />
+          onChange={(e) => setQuery(e.target.value)} className="py-1.5 text-[13px]" />
         {addingUnder === null && (
-          <Input autoFocus placeholder="Group name" value={draftName} className="py-1.5 text-sm"
+          <Input autoFocus placeholder="Group name" value={draftName} className="py-1.5 text-[13px]"
             onChange={(e) => setDraftName(e.target.value)}
             onBlur={() => void commitCreate()}
             onKeyDown={(e) => {

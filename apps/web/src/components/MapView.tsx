@@ -224,7 +224,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
             // Disc = motion state colour; glyph inside = asset type; a small
             // heading chevron sits above the disc only while moving.
             el.innerHTML =
-              `<span class="fleet-pill">${escapeHtml(name)}</span>` +
+              `<span class="fleet-pill cap-center">${escapeHtml(name)}</span>` +
               `<span class="fleet-dot" data-motion="${state}" style="--motion:${MOTION_HEX[state]};--rot:${p.heading}deg">` +
                 `<span class="fleet-heading" aria-hidden="true"></span>` +
                 assetSvg(asset, 14) +
@@ -499,8 +499,8 @@ function FleetStatus({
                 dim ? 'opacity-40 saturate-50' : ''
               } ${on ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface' : 'hover:-translate-y-0.5 hover:shadow-xl'}`}
             >
-              <span className="drop-shadow-sm">{MOTION_LABEL[s]}</span>
-              <span className={`min-w-6 rounded-full px-2 py-0.5 text-center text-xs tabular-nums ${MOTION_CHIP[s]}`}>
+              <span className="cap-center drop-shadow-sm">{MOTION_LABEL[s]}</span>
+              <span className={`cap-center min-w-6 rounded-full px-2 py-0.5 text-center text-xs tabular-nums ${MOTION_CHIP[s]}`}>
                 {counts[s]}
               </span>
             </button>

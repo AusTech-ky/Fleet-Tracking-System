@@ -5,7 +5,7 @@ import './globals.css';
 import { Providers } from '@/components/Providers';
 
 export const metadata: Metadata = {
-  title: 'Swift Tracker — Live Tracking',
+  title: 'Swift Tracker — Live Fleet Visibility',
   description: 'Real-time fleet tracking',
   manifest: '/manifest.webmanifest',
 };

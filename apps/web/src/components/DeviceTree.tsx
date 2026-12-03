@@ -105,7 +105,7 @@ function RowMenu({ items }: { items: Array<{ label: string; onClick: () => void;
             <button
               key={it.label}
               onClick={(e) => { e.stopPropagation(); setOpen(false); it.onClick(); }}
-              className={`block w-full px-3 py-1.5 text-left text-xs hover:bg-surface-2 ${
+              className={`block w-full px-3 py-1.5 text-left text-sm hover:bg-surface-2 ${
                 it.danger ? 'text-danger' : 'text-fg'
               }`}
             >
@@ -319,7 +319,7 @@ export function DeviceTree({
         onDragStart={(e) => startDeviceDrag(e, d)}
         onDragEnd={() => { drag.current = null; setDropTarget(null); }}
         style={{ paddingLeft: devicePad(depth) }}
-        className={`group relative flex cursor-grab items-center gap-1.5 rounded pr-1 text-xs active:cursor-grabbing ${
+        className={`group relative flex cursor-grab items-center gap-2 rounded py-1 pr-1 text-base active:cursor-grabbing ${
           active ? 'bg-brand/10 text-fg' : 'text-fg-muted hover:bg-surface-2'
         }`}
       >
@@ -342,7 +342,7 @@ export function DeviceTree({
             }}
             onClick={(e) => e.stopPropagation()}
             aria-label={`Rename ${displayName(d)}`}
-            className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-xs text-fg outline-none"
+            className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-base text-fg outline-none"
           />
         ) : (
           <button
@@ -388,7 +388,7 @@ export function DeviceTree({
           onDragLeave={() => setDropTarget((t) => (t === n.id ? null : t))}
           onDrop={(e) => { e.preventDefault(); void handleDrop(n.id); }}
           style={{ paddingLeft: groupPad(depth) }}
-          className={`flex items-center gap-1 rounded pr-1 text-xs ${
+          className={`flex items-center gap-1.5 rounded py-1 pr-1 text-base ${
             isTarget ? 'bg-brand/15 ring-1 ring-brand/40' : 'hover:bg-surface-2'
           }`}
         >
@@ -415,7 +415,7 @@ export function DeviceTree({
                 if (e.key === 'Enter') void commitRename(n.id);
                 if (e.key === 'Escape') setRenaming(null);
               }}
-              className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-xs text-fg outline-none"
+              className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-base text-fg outline-none"
             />
           ) : (
             <button onClick={() => toggleOpen(n.id)} className="min-w-0 flex-1 truncate py-1 text-left font-medium text-fg">
@@ -423,7 +423,7 @@ export function DeviceTree({
             </button>
           )}
 
-          <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-[11px] tabular-nums text-fg-muted">
+          <span className="shrink-0 rounded-full bg-surface-2 px-1.5 text-sm tabular-nums text-fg-muted">
             {n.subtreeDevices.length}
           </span>
 
@@ -453,14 +453,14 @@ export function DeviceTree({
                     if (e.key === 'Enter') void commitCreate();
                     if (e.key === 'Escape') { setAddingUnder(undefined); setDraftName(''); }
                   }}
-                  className="py-1 text-xs"
+                  className="py-1 text-sm"
                 />
               </div>
             )}
             {n.children.map((c) => renderNode(c, depth + 1))}
             {n.devices.map((d) => renderDevice(d, depth + 1))}
             {n.subtreeDevices.length === 0 && n.children.length === 0 && !q && (
-              <p style={{ paddingLeft: devicePad(depth) }} className="py-1 text-[11px] text-fg-subtle">
+              <p style={{ paddingLeft: devicePad(depth) }} className="py-1 text-xs text-fg-subtle">
                 Empty — drag devices here
               </p>
             )}
@@ -477,18 +477,18 @@ export function DeviceTree({
       {/* header */}
       <div className="flex flex-col gap-2 border-b border-border p-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Devices</span>
+          <span className="text-sm font-semibold uppercase tracking-wide text-fg-subtle">Devices</span>
           <div className="flex items-center gap-1">
             <button onClick={onAddDevice}
-              className="rounded-md px-1.5 py-0.5 text-xs font-medium text-brand hover:bg-brand/10">+ Device</button>
+              className="rounded-md px-1.5 py-0.5 text-sm font-medium text-brand hover:bg-brand/10">+ Device</button>
             <button onClick={() => { setDraftName(''); setAddingUnder(null); }}
-              className="rounded-md px-1.5 py-0.5 text-xs text-fg-muted hover:bg-surface-2 hover:text-fg">+ Group</button>
+              className="rounded-md px-1.5 py-0.5 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg">+ Group</button>
           </div>
         </div>
         <Input type="search" placeholder="Search name, IMEI, model, status…" value={query}
-          onChange={(e) => setQuery(e.target.value)} className="py-1.5 text-xs" />
+          onChange={(e) => setQuery(e.target.value)} className="py-1.5 text-sm" />
         {addingUnder === null && (
-          <Input autoFocus placeholder="Group name" value={draftName} className="py-1.5 text-xs"
+          <Input autoFocus placeholder="Group name" value={draftName} className="py-1.5 text-sm"
             onChange={(e) => setDraftName(e.target.value)}
             onBlur={() => void commitCreate()}
             onKeyDown={(e) => {
@@ -511,14 +511,14 @@ export function DeviceTree({
         )}
         {!loading && devices.length === 0 && (
           <div className="px-3 py-4 text-center">
-            <p className="text-sm text-fg-muted">No devices yet.</p>
-            <p className="mt-1 text-xs text-fg-subtle">Register a tracker by its IMEI before powering it on.</p>
+            <p className="text-base text-fg-muted">No devices yet.</p>
+            <p className="mt-1 text-sm text-fg-subtle">Register a tracker by its IMEI before powering it on.</p>
             <Button className="mt-3" onClick={onAddDevice}>+ Add your first device</Button>
           </div>
         )}
         {roots.map((n) => renderNode(n, 0))}
         {q && allDevices.length === 0 && devices.length > 0 && (
-          <p className="px-3 pt-2 text-sm text-fg-muted">No devices match “{query}”.</p>
+          <p className="px-3 pt-2 text-base text-fg-muted">No devices match “{query}”.</p>
         )}
       </div>
 
@@ -527,24 +527,24 @@ export function DeviceTree({
         <div className="border-t border-border">
           <button
             onClick={() => toggleOpen('__deleted__')}
-            className="flex w-full items-center gap-1 px-2 py-1.5 text-xs text-fg-subtle hover:bg-surface-2"
+            className="flex w-full items-center gap-1 px-2 py-1.5 text-sm text-fg-subtle hover:bg-surface-2"
           >
             <span className={`w-3 transition-transform ${isOpen('__deleted__') ? 'rotate-90' : ''}`}>▸</span>
             <span>🗑</span>
             <span className="font-medium">Recently deleted</span>
-            <span className="ml-auto rounded-full bg-surface-2 px-1.5 text-[11px] tabular-nums text-fg-muted">{deletedDevices.length}</span>
+            <span className="ml-auto rounded-full bg-surface-2 px-1.5 text-xs tabular-nums text-fg-muted">{deletedDevices.length}</span>
           </button>
           {isOpen('__deleted__') && (
             <div className="pb-1">
               {deletedDevices.map((d) => (
-                <div key={d.id} className="flex items-center gap-1.5 py-1 pl-7 pr-1 text-xs text-fg-subtle">
+                <div key={d.id} className="flex items-center gap-1.5 py-1 pl-7 pr-1 text-sm text-fg-subtle">
                   <span className="min-w-0 flex-1 truncate line-through" title={`${d.model} · ${d.imei}`}>{displayName(d)}</span>
-                  <span className="shrink-0 text-[10px]" title={d.deletedAt ? new Date(d.deletedAt).toLocaleString() : ''}>
+                  <span className="shrink-0 text-xs" title={d.deletedAt ? new Date(d.deletedAt).toLocaleString() : ''}>
                     {d.deletedAt ? relativeTime(d.deletedAt) : ''}
                   </span>
                   <button
                     onClick={() => void onRestoreDevice(d)}
-                    className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium text-brand hover:bg-brand/10"
+                    className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-brand hover:bg-brand/10"
                     title="Restore this device and its history"
                   >
                     Restore
@@ -567,19 +567,19 @@ export function DeviceTree({
               if (!v) return;
               void onMoveDevices([...checked], v === UNGROUPED ? null : v).then(() => setChecked(new Set()));
             }}
-            className="min-w-0 flex-1 rounded-md border border-border bg-surface px-1.5 py-1 text-xs text-fg"
+            className="min-w-0 flex-1 rounded-md border border-border bg-surface px-1.5 py-1 text-sm text-fg"
           >
             <option value="">Move {selectedCount} to…</option>
             {departments.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
             <option value={UNGROUPED}>— Ungrouped —</option>
           </select>
           <button onClick={() => setChecked(new Set())}
-            className="shrink-0 rounded-md px-1.5 py-1 text-xs text-fg-muted hover:bg-surface hover:text-fg">Clear</button>
+            className="shrink-0 rounded-md px-1.5 py-1 text-sm text-fg-muted hover:bg-surface hover:text-fg">Clear</button>
         </div>
       )}
 
       {/* footer */}
-      <div className="flex items-center justify-between border-t border-border px-2.5 py-1.5 text-[11px] text-fg-subtle">
+      <div className="flex items-center justify-between border-t border-border px-2.5 py-1.5 text-xs text-fg-subtle">
         <span>Total: <span className="font-medium text-fg-muted">{devices.length}</span></span>
         {q && <span>{allDevices.length} shown</span>}
         <span>Selected: <span className="font-medium text-fg-muted">{selectedCount}</span></span>

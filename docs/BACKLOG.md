@@ -144,3 +144,70 @@ times — otherwise the same bug comes straight back.
 
 Low risk, real user-visible wrongness. Worth doing before the next tranche of
 alerting work.
+
+---
+
+## Speed and distance units: let a tenant choose mph/miles
+
+**Why.** The platform is metric end to end — the tracker reports `speedKph`,
+every display prints km/h, every threshold is named `…Kph`. The Cayman
+Islands, where this deploys first, drives in **mph**, with speed limits posted
+in mph. An operator reading "45 km/h" against a 30 mph zone is doing mental
+arithmetic on every glance, and an overspeed limit typed as `90` by someone
+thinking in mph is a 56 mph alert that will never fire when they expect.
+
+This is a display-and-input concern, not a storage one. **Keep storing km/h.**
+Converting at rest would mean a migration, a mixed-unit history, and alert
+thresholds whose meaning depends on when they were written.
+
+**Scope.**
+
+1. **A tenant preference**, alongside `inactiveAfterSec` on `alert_config` —
+   that record already exists and already carries one display-only setting, so
+   the precedent is set (see the note in `entities.ts` on `AlertConfig`). Add
+   `units: 'metric' | 'imperial'`, default `metric`, with the usual migration
+   + CHECK + upgrade-path verification against an existing row.
+2. **Convert at the edges only.** One helper pair, used everywhere, so the
+   conversion lives in a single testable place rather than scattered `* 0.621`
+   literals. Treat this as the `motion.ts` pattern: a pure function with the
+   preference passed in, plus a context hook for the component trees.
+3. **Convert the inputs too, not just the outputs** — this is the part that
+   bites. `overspeedKph` and `maxEngageKph` are *entered* by the operator. A
+   field showing mph that writes its number straight into a km/h column is
+   worse than no feature at all: it silently retunes an alert by 1.6x. Both
+   directions, with a round-trip test.
+
+**Every site that prints a speed today** (all km/h, all needing the helper):
+
+| Where | File |
+|---|---|
+| Device card | `components/DeviceDetail.tsx:132` |
+| Sidebar row badge | `components/DeviceTree.tsx:398,401` |
+| Map marker tooltip | `components/MapView.tsx:251` |
+| Motion hint | `lib/motion.ts:115` |
+| Playback scrubber | `components/Playback.tsx:73` |
+| Overview metric | `app/overview/page.tsx:144` |
+| Immobilizer guard + input | `components/ImmobilizerPanel.tsx:88,126,161` |
+| Reporting profile input | `components/ReportingProfilePanel.tsx:33` |
+| Overspeed alert message | `engine/alerts.ts:38` — server-side, see below |
+| Report CSV headers | `engine/reports.ts:59,60,83,84,157` |
+
+**The traps.**
+
+1. **Server-rendered strings.** `alerts.ts:38` bakes "km/h" into the alert
+   message text that is then stored on the event and shown in history. Either
+   format it at display time from `meta.speedKph`/`meta.limitKph` (both are
+   already on the event — preferred), or accept that historic alerts keep the
+   unit they were written with and never retro-convert them.
+2. **Reports are exported files.** A CSV whose header says "Max speed (km/h)"
+   while the numbers are mph is a data-integrity problem that outlives the
+   session. Header and values must move together.
+3. **Distance comes along for the ride.** `Distance (km)` in the trip and
+   fleet-summary reports is the same decision; doing speed alone leaves a
+   report that is half-converted.
+4. **Do not convert the Teltonika side.** Protocol values stay as the device
+   sends them. This preference stops at the API boundary.
+
+**Done when.** A tenant set to imperial sees mph and miles everywhere
+including exported reports, types an overspeed limit in mph that alerts at
+that speed, and the stored values are still km/h.

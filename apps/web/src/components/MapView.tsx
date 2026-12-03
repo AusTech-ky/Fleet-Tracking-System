@@ -37,6 +37,9 @@ interface Props {
    * zooms in past where the user already was.
    */
   focus: { deviceIds: string[]; nonce: number; tighten?: boolean } | null;
+  /** number of vehicles ticked in the sidebar; 0 hides the selection chip */
+  selectedCount: number;
+  onClearSelection: () => void;
   onSelect: (deviceId: string) => void;
   onShapeDrawn: (shape: DrawnShape) => void;
   /** true while the map is in full-screen focus mode (chrome hidden) */
@@ -54,7 +57,7 @@ interface Props {
  * line. WebGL handles thousands of markers; here we update in place rather than
  * re-adding, so live pushes are cheap.
  */
-export function MapView({ positions, devices, selectedId, history, geofences, playback, drawMode, followId, focus, onSelect, onShapeDrawn, fullscreen, onToggleFullscreen, statusFilter, onToggleStatus, onClearStatus }: Props) {
+export function MapView({ positions, devices, selectedId, history, geofences, playback, drawMode, followId, focus, selectedCount, onClearSelection, onSelect, onShapeDrawn, fullscreen, onToggleFullscreen, statusFilter, onToggleStatus, onClearStatus }: Props) {
   const inactiveAfterSec = useInactiveAfterSec();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
@@ -460,7 +463,8 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
       {/* Fleet status summary — legend + live counts, top-left. Slides right
           when the device card occupies that corner. */}
       <FleetStatus devices={devices} positions={positions} clock={clock} offsetForCard={!!selectedId}
-        statusFilter={statusFilter} onToggleStatus={onToggleStatus} onClearStatus={onClearStatus} />
+        statusFilter={statusFilter} onToggleStatus={onToggleStatus} onClearStatus={onClearStatus}
+        selectedCount={selectedCount} onClearSelection={onClearSelection} />
     </div>
   );
 }
@@ -475,6 +479,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
  */
 function FleetStatus({
   devices, positions, clock, offsetForCard, statusFilter, onToggleStatus, onClearStatus,
+  selectedCount, onClearSelection,
 }: {
   devices: Device[];
   positions: Record<string, Position>;
@@ -484,6 +489,9 @@ function FleetStatus({
   statusFilter: Set<MotionState>;
   onToggleStatus: (s: MotionState) => void;
   onClearStatus: () => void;
+  /** how many vehicles are ticked in the sidebar — i.e. what the camera is framing */
+  selectedCount: number;
+  onClearSelection: () => void;
 }) {
   const inactiveAfterSec = useInactiveAfterSec();
   const counts = useMemo(() => {
@@ -498,11 +506,14 @@ function FleetStatus({
 
   return (
     <div
-      // NB: pointer-events must stay enabled now that the pills are buttons.
+      // Stretched to the map's width so the row wraps before it reaches the
+      // zoom buttons in the top-right corner, with `right` leaving them a
+      // gutter. The strip itself must not eat map drags across that whole
+      // width, so events are off here and back on for each control.
       style={{ left: offsetForCard ? '19rem' : '0.5rem' }}
-      className="absolute top-2 z-10 flex flex-wrap items-center gap-1.5"
+      className="pointer-events-none absolute right-14 top-2 z-10 flex flex-wrap items-center gap-1.5"
     >
-      <div role="group" aria-label="Filter by status" className="flex flex-wrap items-center gap-1.5">
+      <div role="group" aria-label="Filter by status" className="pointer-events-auto flex flex-wrap items-center gap-1.5">
         {(['moving', 'stopped', 'parked', 'inactive'] as const).map((s) => {
           const on = statusFilter.has(s);
           // When filtering, fade the pills that aren't part of the filter.
@@ -529,10 +540,33 @@ function FleetStatus({
         <button
           onClick={onClearStatus}
           data-tip="Clear status filter"
-          className="rounded-full border border-border bg-surface/95 px-3.5 py-2 text-sm font-medium text-fg-muted shadow-lg backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-surface-2 hover:text-fg"
+          className="pointer-events-auto rounded-full border border-border bg-surface/95 px-3.5 py-2 text-sm font-medium text-fg-muted shadow-lg backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-surface-2 hover:text-fg"
         >
-          <span aria-hidden>✕</span> Clear
+          <span className="cap-center" aria-hidden>✕</span>{' '}
+          <span className="cap-center">Clear</span>
         </button>
+      )}
+
+      {/* What the camera is framing. Without this the map gives no clue why it
+          is parked on two vehicles out of a fleet of forty — the ticks that
+          put it there are in the sidebar, which may be scrolled or closed. */}
+      {selectedCount > 0 && (
+        <div
+          role="status"
+          className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-brand py-2 pl-4 pr-1.5 text-sm font-semibold text-brand-fg shadow-lg ring-1 ring-inset ring-white/20"
+        >
+          <span className="cap-center">
+            {selectedCount} {selectedCount === 1 ? 'vehicle' : 'vehicles'} in view
+          </span>
+          <button
+            onClick={onClearSelection}
+            data-tip="Clear selection"
+            aria-label={`Clear selection of ${selectedCount} ${selectedCount === 1 ? 'vehicle' : 'vehicles'}`}
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 text-xs leading-none transition-colors hover:bg-white/35"
+          >
+            <span className="cap-center" aria-hidden>✕</span>
+          </button>
+        </div>
       )}
     </div>
   );

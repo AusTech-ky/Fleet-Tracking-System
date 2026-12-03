@@ -122,6 +122,7 @@ export function DeviceTree({
   devices, positions, departments, selectedId, loading = false,
   onSelect, onCreateGroup, onRenameGroup, onMoveGroup, onDeleteGroup, onMoveDevices, onRenameDevice, onDeleteDevice,
   onRestoreDevice, deletedDevices = [], statusFilter, onAddDevice, onViewHistory, onZoomTo,
+  checked, setChecked,
 }: {
   devices: Device[];
   positions: Record<string, Position>;
@@ -152,10 +153,16 @@ export function DeviceTree({
    * the camera should close in on what is left rather than hold its distance.
    */
   onZoomTo: (deviceIds: string[], tighten?: boolean) => void;
+  /**
+   * The ticked devices. Owned by the page rather than by this tree: ticking is
+   * no longer a sidebar-local affair now that it aims the map camera and is
+   * reported back on the map itself.
+   */
+  checked: Set<string>;
+  setChecked: React.Dispatch<React.SetStateAction<Set<string>>>;
 }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [checked, setChecked] = useState<Set<string>>(new Set());
   const [renaming, setRenaming] = useState<string | null>(null);
   const [addingUnder, setAddingUnder] = useState<string | null | undefined>(undefined); // undefined = not adding
   const [draftName, setDraftName] = useState('');
@@ -290,6 +297,7 @@ export function DeviceTree({
     if (p.kind === 'devices') {
       await onMoveDevices(p.ids, dest);
       setChecked(new Set());
+      onZoomTo([], true);
     } else {
       await onMoveGroup(p.id, dest);
     }

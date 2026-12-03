@@ -43,6 +43,16 @@ export default function Dashboard() {
   const [pendingShape, setPendingShape] = useState<DrawnShape | null>(null);
   const [followId, setFollowId] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ deviceIds: string[]; nonce: number; tighten?: boolean } | null>(null);
+  /**
+   * Which vehicles are ticked in the sidebar. Lives here, not in DeviceTree,
+   * because it now drives the map camera and is reported on the map itself —
+   * two consumers, so neither of them should own it.
+   */
+  const [checkedDevices, setCheckedDevices] = useState<Set<string>>(new Set());
+  const clearSelection = () => {
+    setCheckedDevices(new Set());
+    setFocus({ deviceIds: [], nonce: Date.now(), tighten: true });
+  };
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile drawer
   const [addDeviceOpen, setAddDeviceOpen] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
@@ -399,6 +409,8 @@ export default function Dashboard() {
             onAddDevice={() => { setAddDeviceOpen(true); setSidebarOpen(false); }}
             onViewHistory={(id) => setHistoryPickerFor(id)}
             onZoomTo={(ids, tighten) => setFocus({ deviceIds: ids, nonce: Date.now(), tighten })}
+            checked={checkedDevices}
+            setChecked={setCheckedDevices}
           />
         </aside>
         <section className="relative min-w-0 flex-1">
@@ -412,6 +424,8 @@ export default function Dashboard() {
             drawMode={drawMode}
             followId={followId}
             focus={focus}
+            selectedCount={checkedDevices.size}
+            onClearSelection={clearSelection}
             onSelect={selectDevice}
             onShapeDrawn={onShapeDrawn}
             fullscreen={focusMode}

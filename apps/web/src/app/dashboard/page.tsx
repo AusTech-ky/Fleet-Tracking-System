@@ -307,13 +307,27 @@ export default function Dashboard() {
   const history = historyRange ? historyQuery.data ?? [] : [];
   const historyDevice = devicesQuery.data?.find((d) => d.id === historyRange?.deviceId) ?? null;
   const pickerDevice = devicesQuery.data?.find((d) => d.id === historyPickerFor) ?? null;
-  const selectedDevice = devicesQuery.data?.find((d) => d.id === selectedId) ?? null;
+  /**
+   * The detail card describes ONE vehicle. Tick several and it is reporting on
+   * whichever happened to be clicked last, beside a map framing all of them —
+   * worse than showing nothing. So the single-vehicle selection stands down
+   * while several are ticked, and comes back when the selection is one or none.
+   *
+   * Suspended at the source rather than by hiding the card, because the same
+   * id also shifts the status pills clear of the card and highlights the
+   * marker and the sidebar row. Hiding only the card would leave the pills
+   * shunted aside for a card that isn't there.
+   */
+  const cardId = checkedDevices.size > 1 ? null : selectedId;
+  const selectedDevice = devicesQuery.data?.find((d) => d.id === cardId) ?? null;
   const selectedGroup = departmentsQuery.data?.find((g) => g.id === selectedDevice?.departmentId)?.name;
 
-  // Stop following when the selection changes or clears.
+  // Stop following when the selection changes or clears — and when several
+  // vehicles are ticked, since a camera chasing one of them fights the frame
+  // that holds the whole set.
   useEffect(() => {
-    if (followId && followId !== selectedId) setFollowId(null);
-  }, [selectedId, followId]);
+    if (followId && (followId !== cardId)) setFollowId(null);
+  }, [cardId, followId]);
 
   // A drawn track belongs to one device. Selecting another would leave the
   // line and the playback marker looking like they describe the new one.
@@ -393,7 +407,7 @@ export default function Dashboard() {
             devices={devicesQuery.data ?? []}
             positions={positions}
             departments={departmentsQuery.data ?? []}
-            selectedId={selectedId}
+            selectedId={cardId}
             loading={devicesQuery.isLoading}
             onSelect={selectDevice}
             onCreateGroup={createGroup}
@@ -417,7 +431,7 @@ export default function Dashboard() {
           <MapView
             positions={positions}
             devices={devicesQuery.data ?? []}
-            selectedId={selectedId}
+            selectedId={cardId}
             history={history}
             geofences={geofencesQuery.data ?? []}
             playback={playbackPos}

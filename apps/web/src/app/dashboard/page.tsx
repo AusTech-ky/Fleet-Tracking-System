@@ -20,6 +20,7 @@ import { useAction } from '@/components/Toast';
 import type { Position, DrawMode, DrawnShape, Device, AssetType } from '@/lib/types';
 import { motionState, type MotionState } from '@/lib/motion';
 import { useInactiveAfterSec } from '@/lib/fleet-settings';
+import { BrandMark } from '@/components/BrandMark';
 
 const MapView = dynamic(() => import('@/components/MapView').then((m) => m.MapView), {
   ssr: false,
@@ -352,9 +353,7 @@ export default function Dashboard() {
             ☰
           </button>
           <div className="flex items-center gap-2">
-            <div className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-brand-fg">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 3l6 16-6-3-6 3z" /></svg>
-            </div>
+            <BrandMark size={28} />
             <span className="font-semibold tracking-tight">Swift Tracker</span>
           </div>
           <span className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2 py-1 text-xs text-fg-muted">

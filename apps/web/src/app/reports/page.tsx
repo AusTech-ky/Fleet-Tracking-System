@@ -7,6 +7,7 @@ import { api, type ReportParams } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card } from '@/components/ui';
 import type { ExportFormat, ReportType } from '@/lib/types';
+import { BrandMark } from '@/components/BrandMark';
 
 const TYPES: { id: ReportType; label: string; perDevice: boolean }[] = [
   { id: 'summary', label: 'Device summary', perDevice: true },
@@ -75,7 +76,7 @@ export default function ReportsPage() {
     <main className="mx-auto flex h-full max-w-5xl flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="h-5 w-5 rounded bg-brand" />
+          <BrandMark size={20} />
           <span className="font-semibold">Swift Tracker</span>
           <span className="text-fg-muted">/ Reports</span>
         </div>

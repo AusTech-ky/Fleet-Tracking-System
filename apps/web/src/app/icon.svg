@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="14" fill="#0284c7"/>
-  <!-- "Swift" motion mark: a fast chevron/arrow sweeping right -->
-  <path d="M14 40 L30 16 L34 16 L24 32 L34 32 L22 50 L26 36 L16 36 Z" fill="#ffffff"/>
-  <path d="M40 22 h10 M40 32 h14 M40 42 h8" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <!-- Product mark: a map pin on a rounded blue tile. Kept in step with
+       BrandMark.tsx (PIN_PATH) — same shape, drawn on the 24-grid and scaled
+       to sit with padding inside the tile. -->
+  <rect width="64" height="64" rx="18" fill="#0284c7"/>
+  <g transform="translate(32 32) scale(2.1) translate(-12 -11.98)">
+    <path fill="#ffffff" fill-rule="evenodd" clip-rule="evenodd"
+      d="M12 2.5c-3.87 0-7 3.13-7 7 0 4.97 5.86 11.26 6.52 11.95a.66.66 0 0 0 .96 0C13.14 20.76 19 14.47 19 9.5c0-3.87-3.13-7-7-7ZM12 12.5a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/>
+  </g>
 </svg>

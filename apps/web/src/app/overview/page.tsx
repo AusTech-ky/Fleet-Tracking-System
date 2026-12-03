@@ -13,6 +13,7 @@ import { motionState, MOTION_HEX, MOTION_LABEL, type MotionState } from '@/lib/m
 import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { relativeTime } from '@/lib/format';
 import type { Position } from '@/lib/types';
+import { BrandMark } from '@/components/BrandMark';
 
 const isoDay = (offset: number) => {
   const d = new Date();
@@ -100,9 +101,7 @@ export default function OverviewPage() {
     <main className="min-h-full bg-bg">
       <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <div className="grid h-7 w-7 place-items-center rounded-lg bg-brand text-brand-fg">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 3l6 16-6-3-6 3z" /></svg>
-          </div>
+          <BrandMark size={28} />
           <span className="font-semibold tracking-tight">Swift Tracker</span>
           <span className="text-fg-muted">/ Overview</span>
         </div>

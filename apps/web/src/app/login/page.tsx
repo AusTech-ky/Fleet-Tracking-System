@@ -5,6 +5,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, Input, PasswordInput } from '@/components/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { BrandMark } from '@/components/BrandMark';
 
 /**
  * NB: defined at module level, NOT inside LoginPage — an inline component
@@ -91,9 +92,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-brand-fg shadow-sm">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3l6 16-6-3-6 3z" /></svg>
-          </div>
+          <BrandMark size={36} className="shadow-sm" />
           <span className="text-xl font-semibold tracking-tight">Swift Tracker</span>
         </div>
 

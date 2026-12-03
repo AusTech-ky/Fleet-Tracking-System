@@ -9,6 +9,7 @@ import { useAction } from '@/components/Toast';
 import { Button, Card, Input, PasswordInput, Badge } from '@/components/ui';
 import { splitDuration, toSeconds, formatDuration, type DurationUnit } from '@/lib/duration';
 import type { Role, Department } from '@/lib/types';
+import { BrandMark } from '@/components/BrandMark';
 
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -43,7 +44,7 @@ export default function SettingsPage() {
     <main className="mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto p-4">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="h-5 w-5 rounded bg-brand" />
+          <BrandMark size={20} />
           <span className="font-semibold">Swift Tracker</span>
           <span className="text-fg-muted">/ Settings</span>
         </div>

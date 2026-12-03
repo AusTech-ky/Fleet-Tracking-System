@@ -82,6 +82,12 @@ export interface Device {
   departmentId: string | null;
   createdAt: string;
   /**
+   * ISO time the tracker's current socket was opened, or null when it is not
+   * connected. Read live from the ingestion tier — never stored on the row.
+   * Undefined means presence was unavailable, which is not the same as offline.
+   */
+  connectedSince?: string | null;
+  /**
    * Soft delete. Non-null = removed from every normal view, but the row and
    * all history keyed on this id are kept. Restorable.
    */

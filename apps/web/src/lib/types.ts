@@ -16,6 +16,11 @@ export interface Device {
   createdAt: string;
   /** soft delete marker; non-null = hidden but history kept, restorable */
   deletedAt: string | null;
+  /**
+   * ISO time the tracker's live socket opened; null = not connected.
+   * Undefined means presence was unavailable (don't claim it is offline).
+   */
+  connectedSince?: string | null;
 }
 
 export interface Department {

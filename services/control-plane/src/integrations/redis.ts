@@ -1,9 +1,10 @@
 import type Redis from 'ioredis';
 import type { Position } from '../domain/entities';
-import type { AllowListPublisher, HotState, TelemetryBus, TelemetryMessage } from './ports';
+import type { AllowListPublisher, DevicePresence, HotState, TelemetryBus, TelemetryMessage } from './ports';
 
 export const ALLOWLIST_KEY = 'ingest:allowed_imeis';
 const HOT_PREFIX = 'hot:pos:';
+const ONLINE_PREFIX = 'ingest:online:';
 
 /** Redis SET as the shared IMEI allow-list the ingestion tier reads. */
 export class RedisAllowList implements AllowListPublisher {
@@ -30,6 +31,24 @@ export class RedisHotState implements HotState {
   async getLast(tenantId: string, deviceId: string) {
     const raw = await this.redis.get(`${HOT_PREFIX}${tenantId}:${deviceId}`);
     return raw ? (JSON.parse(raw) as Position) : null;
+  }
+}
+
+
+/**
+ * Reads the presence keys the ingestion tier writes (`ingest:online:<imei>`).
+ * Those keys carry a TTL refreshed by a heartbeat, so a crashed ingestion node
+ * stops reporting its devices as online on its own — no stale-state cleanup.
+ * One MGET covers the whole device list.
+ */
+export class RedisDevicePresence implements DevicePresence {
+  constructor(private readonly redis: Redis, private readonly prefix = ONLINE_PREFIX) {}
+  async onlineSince(imeis: string[]): Promise<Record<string, string | null>> {
+    if (imeis.length === 0) return {};
+    const values = await this.redis.mget(imeis.map((i) => this.prefix + i));
+    const out: Record<string, string | null> = {};
+    imeis.forEach((imei, i) => { out[imei] = values[i] ?? null; });
+    return out;
   }
 }
 

@@ -30,6 +30,18 @@ export interface TelemetryBus {
 }
 
 /** Hot last-known state, read by the live map (never hits the cold store). */
+/**
+ * Reads which devices currently hold a live socket on the ingestion tier.
+ *
+ * Lets the UI separate "never dialled in" (check SIM/APN/server settings) from
+ * "connected but has not sent a position yet" (almost always no GPS fix) — two
+ * very different problems that otherwise look identical on screen.
+ */
+export interface DevicePresence {
+  /** ISO connect time per IMEI; absent/null = not connected. */
+  onlineSince(imeis: string[]): Promise<Record<string, string | null>>;
+}
+
 export interface HotState {
   setLast(p: Position): Promise<void>;
   getLast(tenantId: string, deviceId: string): Promise<Position | null>;

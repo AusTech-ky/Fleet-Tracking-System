@@ -5,6 +5,7 @@ import { Session, type SessionDeps } from './session.ts';
 import type { Config } from './config.ts';
 import type { Metrics } from './metrics.ts';
 import type { Logger } from './logger.ts';
+import { NoopPresence, type Presence } from './presence.ts';
 
 /**
  * Production TCP (optionally TLS) listener. Owns the socket lifecycle, enforces
@@ -23,6 +24,8 @@ export class IngestionTcpServer {
     private readonly deps: Omit<SessionDeps, 'onAuthenticated' | 'onClose'>,
     private readonly metrics: Metrics,
     private readonly logger: Logger,
+    /** Publishes which devices hold a live socket, for the UI's online state. */
+    private readonly presence: Presence = new NoopPresence(),
   ) {
     const handler = (socket: net.Socket) => this.onConnection(socket);
     if (config.tls.enabled) {
@@ -62,7 +65,10 @@ export class IngestionTcpServer {
       {
         ...this.deps,
         logger: log,
-        onAuthenticated: (imei, s) => this.byImei.set(imei, s),
+        onAuthenticated: (imei, s) => {
+          this.byImei.set(imei, s);
+          this.presence.online(imei);
+        },
         onClose: () => {},
       },
     );
@@ -72,7 +78,10 @@ export class IngestionTcpServer {
     socket.on('error', (err) => log.debug('socket error', { err: err.message }));
     socket.on('close', () => {
       this.connections.delete(socket);
-      if (session.imei) this.byImei.delete(session.imei);
+      if (session.imei) {
+        this.byImei.delete(session.imei);
+        this.presence.offline(session.imei);
+      }
       session.handleClosed();
       this.metrics.activeConnections.set(this.connections.size);
     });

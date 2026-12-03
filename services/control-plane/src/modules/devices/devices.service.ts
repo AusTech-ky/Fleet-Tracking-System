@@ -3,7 +3,7 @@ import { ModuleRef } from '@nestjs/core';
 import { TelemetryConsumer } from '../telemetry/telemetry.consumer';
 import { randomUUID } from 'node:crypto';
 import { TOKENS, type DeviceRepository, type OrgUnitRepository } from '../../domain/repository';
-import type { AllowListPublisher } from '../../integrations/ports';
+import type { AllowListPublisher, DevicePresence } from '../../integrations/ports';
 import type { Device, DeviceStatus, AssetType } from '../../domain/entities';
 import type { AuthUser } from '../../common/auth';
 import { descendantIds } from '../../engine/org';
@@ -18,6 +18,7 @@ export class DevicesService {
     @Inject(TOKENS.DeviceRepository) private readonly devices: DeviceRepository,
     @Inject(TOKENS.AllowListPublisher) private readonly allowList: AllowListPublisher,
     @Inject(TOKENS.OrgUnitRepository) private readonly orgUnits: OrgUnitRepository,
+    @Inject(TOKENS.DevicePresence) private readonly presence: DevicePresence,
     private readonly billing: BillingService,
     private readonly moduleRef: ModuleRef,
   ) {}
@@ -76,7 +77,25 @@ export class DevicesService {
 
   async list(user: AuthUser): Promise<Device[]> {
     const scope = await this.scopeFor(user);
-    return this.devices.list(user.tenantId, scope ?? undefined);
+    const devices = await this.devices.list(user.tenantId, scope ?? undefined);
+    return this.withPresence(devices);
+  }
+
+  /**
+   * Annotate devices with live-socket state from the ingestion tier.
+   *
+   * Presence is a diagnostic, not a source of truth: if Redis is unreachable we
+   * return the devices unannotated rather than failing the whole list — a
+   * missing badge is a far better outcome than an unusable device list.
+   */
+  private async withPresence(devices: Device[]): Promise<Device[]> {
+    if (devices.length === 0) return devices;
+    try {
+      const since = await this.presence.onlineSince(devices.map((d) => d.imei));
+      return devices.map((d) => ({ ...d, connectedSince: since[d.imei] ?? null }));
+    } catch {
+      return devices;
+    }
   }
 
   /** Fetch a device, enforcing tenant + department scope (404 if out of scope). */

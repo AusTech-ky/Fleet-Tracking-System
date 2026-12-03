@@ -136,7 +136,7 @@ export function DeviceDetail({
           </div>
         </>
       ) : (
-        <p className="px-3 py-4 text-center text-xs text-fg-muted">Waiting for the first position…</p>
+        <NoPositionYet connectedSince={device.connectedSince} />
       )}
 
       <div className="flex gap-1.5 border-t border-border p-2">
@@ -188,4 +188,42 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
       <dd className={`font-medium ${accent ? 'text-success' : 'text-fg'}`}>{value}</dd>
     </div>
   );
+}
+
+/**
+ * What to say when a device has sent no position yet.
+ *
+ * "Waiting for the first position" is true but useless: it looks identical
+ * whether the tracker has never reached the server or is sitting connected
+ * without a GPS fix — two completely different things to go and fix. Presence
+ * from the ingestion tier lets us say which, so nobody has to read logs.
+ */
+function NoPositionYet({ connectedSince }: { connectedSince?: string | null }) {
+  if (connectedSince) {
+    return (
+      <div className="px-3 py-3 text-center">
+        <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-success">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-success" />
+          Connected · waiting for GPS fix
+        </p>
+        <p className="mt-1 text-[11px] text-fg-subtle">
+          Online {relativeTime(connectedSince)}. Needs clear sky view — a first fix can take
+          several minutes.
+        </p>
+      </div>
+    );
+  }
+  if (connectedSince === null) {
+    return (
+      <div className="px-3 py-3 text-center">
+        <p className="text-xs font-medium text-warning">Not connected</p>
+        <p className="mt-1 text-[11px] text-fg-subtle">
+          The tracker has not reached the server. Check the SIM/APN, server address and port,
+          then power-cycle it.
+        </p>
+      </div>
+    );
+  }
+  // Presence unknown (e.g. Redis unavailable) — don't assert either way.
+  return <p className="px-3 py-4 text-center text-xs text-fg-muted">Waiting for the first position…</p>;
 }

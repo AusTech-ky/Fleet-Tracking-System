@@ -146,6 +146,7 @@ export const TOKENS = {
   RefreshTokenRepository: 'RefreshTokenRepository',
   PaymentProvider: 'PaymentProvider',
   HotState: 'HotState',
+  DevicePresence: 'DevicePresence',
   AllowListPublisher: 'AllowListPublisher',
   TelemetryBus: 'TelemetryBus',
   RealtimePublisher: 'RealtimePublisher',

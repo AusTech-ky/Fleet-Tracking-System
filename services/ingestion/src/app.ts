@@ -4,6 +4,7 @@ import { Metrics } from './metrics.ts';
 import { InMemoryDeduper, RedisDeduper, type Deduper, type RedisLike } from './dedupe.ts';
 import { WalSink, StreamBusSink, CompositeSink, type Sink, type StreamProducer } from './sinks.ts';
 import { IngestionTcpServer } from './tcp-server.ts';
+import { NoopPresence, RedisPresence, type Presence, type RedisPresenceClient } from './presence.ts';
 import { IngestionUdpServer } from './udp-server.ts';
 import { HealthServer } from './health.ts';
 import { StaticAllowList, type AllowList } from './allowlist.ts';
@@ -18,6 +19,7 @@ export interface AppOverrides {
   sink?: Sink;
   deduper?: Deduper;
   redis?: RedisLike;
+  presence?: Presence;
   streamProducer?: StreamProducer;
   /** device auth source; defaults to the static config allow-list */
   allowList?: AllowList;
@@ -29,6 +31,7 @@ export class App {
   readonly sink: Sink;
   readonly deduper: Deduper;
   readonly tcp: IngestionTcpServer;
+  private readonly presence: Presence;
   readonly udp: IngestionUdpServer | null;
   readonly health: HealthServer;
   private started = false;
@@ -60,7 +63,17 @@ export class App {
       logger: this.logger,
     };
 
-    this.tcp = new IngestionTcpServer(config, deps, this.metrics, this.logger);
+    // Presence: publish live sockets to Redis so the UI can distinguish
+    // "never connected" from "connected, no GPS fix yet". Best-effort only.
+    this.presence =
+      overrides.presence ??
+      (overrides.redis
+        ? new RedisPresence(overrides.redis as unknown as RedisPresenceClient, (err) =>
+            this.logger.debug('presence write failed', { err: err instanceof Error ? err.message : String(err) }),
+          )
+        : new NoopPresence());
+
+    this.tcp = new IngestionTcpServer(config, deps, this.metrics, this.logger, this.presence);
     this.udp = config.udpPort != null ? new IngestionUdpServer(config.udpPort, deps) : null;
     this.health = new HealthServer(config.httpPort, this.metrics, () => this.started, {
       sender: this.tcp,
@@ -84,6 +97,7 @@ export class App {
     await this.tcp.drain(this.config.shutdownGraceMs); // stop accepting, drain sockets (unacked records resend)
     await this.udp?.close();
     await this.sink.close(); // flush WAL / bus
+    this.presence.stop();
     await this.health.close();
     this.logger.info('shutdown complete');
   }

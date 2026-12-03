@@ -31,9 +31,9 @@ import { NotificationsController, NotificationsService } from './modules/notific
 import { UsersController, UsersService } from './modules/users/users';
 import { DepartmentsController, DepartmentsService } from './modules/departments/departments';
 import { AllExceptionsFilter } from './common/http';
-import { InMemoryAllowList, InMemoryBus, InMemoryHotState } from './integrations/in-memory';
+import { InMemoryAllowList, InMemoryBus, InMemoryDevicePresence, InMemoryHotState } from './integrations/in-memory';
 import { InMemoryImmobilizerRepository } from './domain/in-memory.repository';
-import { RedisAllowList, RedisHotState, RedisStreamBus } from './integrations/redis';
+import { RedisAllowList, RedisDevicePresence, RedisHotState, RedisStreamBus } from './integrations/redis';
 
 import { AuthController } from './modules/auth/auth.controller';
 import { AuthService } from './modules/auth/auth.service';
@@ -73,6 +73,7 @@ function buildInfraProviders(config: Config): Provider[] {
       { provide: TOKENS.AllowListPublisher, useValue: new InMemoryAllowList() },
       { provide: TOKENS.TelemetryBus, useValue: new InMemoryBus() },
       { provide: TOKENS.HotState, useValue: new InMemoryHotState() },
+      { provide: TOKENS.DevicePresence, useValue: new InMemoryDevicePresence() },
       { provide: TOKENS.DeviceCommander, useValue: new InMemoryDeviceCommander() },
       { provide: TOKENS.ImmobilizerRepository, useValue: new InMemoryImmobilizerRepository() },
     ];
@@ -98,6 +99,7 @@ function buildInfraProviders(config: Config): Provider[] {
     { provide: TOKENS.AllowListPublisher, useValue: new RedisAllowList(redis) },
     { provide: TOKENS.TelemetryBus, useValue: new RedisStreamBus(redisBlocking) },
     { provide: TOKENS.HotState, useValue: new RedisHotState(redis) },
+    { provide: TOKENS.DevicePresence, useValue: new RedisDevicePresence(redis) },
     // Downlink to devices via ingestion's internal /commands endpoint. Null when
     // not configured → the config API answers 503 rather than pretending.
     {

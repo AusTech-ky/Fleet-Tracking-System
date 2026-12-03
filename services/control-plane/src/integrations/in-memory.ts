@@ -1,5 +1,5 @@
 import type { Position } from '../domain/entities';
-import type { AllowListPublisher, HotState, RealtimePublisher, TelemetryBus, TelemetryMessage } from './ports';
+import type { AllowListPublisher, HotState, RealtimePublisher, TelemetryBus, TelemetryMessage, DevicePresence } from './ports';
 
 /** In-memory allow-list — used in tests and single-node local dev. */
 export class InMemoryAllowList implements AllowListPublisher {
@@ -46,6 +46,26 @@ export class InMemoryRealtime implements RealtimePublisher {
   }
   onPublish(fn: (tenantId: string, p: Position) => void) {
     this.subscribers.push(fn);
+  }
+}
+
+
+/**
+ * Presence for tests and the in-memory demo. Nothing is "connected" unless a
+ * test marks it so, which keeps the UI's online badge exercised without Redis.
+ */
+export class InMemoryDevicePresence implements DevicePresence {
+  private online = new Map<string, string>();
+  mark(imei: string, since = new Date().toISOString()) {
+    this.online.set(imei, since);
+  }
+  clearDevice(imei: string) {
+    this.online.delete(imei);
+  }
+  async onlineSince(imeis: string[]) {
+    const out: Record<string, string | null> = {};
+    for (const i of imeis) out[i] = this.online.get(i) ?? null;
+    return out;
   }
 }
 

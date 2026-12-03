@@ -20,6 +20,33 @@ import type { Sink } from './sinks.ts';
 import type { Metrics } from './metrics.ts';
 import type { Logger } from './logger.ts';
 
+/** Which step of the ingest pipeline failed. */
+export type FailureStage = 'allowlist' | 'dedupe' | 'sink' | 'ack';
+
+/**
+ * Wraps a non-protocol failure with the pipeline step that produced it.
+ *
+ * Without this every such error lands in `ingest_decode_errors_total` under a
+ * single catch-all `handler` label, which tells an operator nothing: a Redis
+ * blip, a full disk and a broken socket all look identical. Tagging the step
+ * makes the metric (and the log line) say which dependency actually failed.
+ */
+export class StageError extends Error {
+  constructor(readonly stage: FailureStage, readonly cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.name = 'StageError';
+  }
+}
+
+/** Run `fn`, re-throwing any failure tagged with the stage it happened in. */
+async function inStage<T>(stage: FailureStage, fn: () => T | Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    throw err instanceof StageError ? err : new StageError(stage, err);
+  }
+}
+
 export interface SessionTransport {
   send(buf: Buffer): void;
   close(): void;
@@ -87,7 +114,7 @@ export class Session {
       const login = parseImei(this.buffer);
       if (!login) return;
       this.buffer = this.buffer.subarray(login.bytesConsumed);
-      const allowed = await this.deps.isAllowed(login.imei);
+      const allowed = await inStage('allowlist', () => this.deps.isAllowed(login.imei));
       if (!allowed) {
         this.deps.metrics.rejectedImeis.inc();
         this.deps.logger.warn('imei rejected', { imei: login.imei });
@@ -124,16 +151,16 @@ export class Session {
 
     const fresh = [];
     for (const rec of pkt.records) {
-      const isNew = await this.deps.deduper.checkAndSet(dedupeKey(this.imei!, rec));
+      const isNew = await inStage('dedupe', () => this.deps.deduper.checkAndSet(dedupeKey(this.imei!, rec)));
       if (isNew) fresh.push(normalize(this.imei!, rec));
       else this.deps.metrics.duplicatesDropped.inc();
     }
 
     // Durable write BEFORE ack. If this throws, fail() runs and we never ack,
     // so the device keeps the records and resends on reconnect.
-    await this.deps.sink.write(fresh);
+    await inStage('sink', () => this.deps.sink.write(fresh));
 
-    this.transport.send(buildTcpAck(pkt.recordCount)); // ack ALL received (incl. dupes)
+    await inStage('ack', () => this.transport.send(buildTcpAck(pkt.recordCount))); // ack ALL received (incl. dupes)
     this.deps.metrics.recordsTotal.inc({ imei: this.imei! }, fresh.length);
     this.deps.metrics.ackLatency.observe((this.now() - started) / 1000);
     this.deps.logger.debug('avl acked', { imei: this.imei, received: pkt.recordCount, stored: fresh.length });
@@ -151,7 +178,11 @@ export class Session {
   }
 
   private fail(err: unknown): void {
-    const reason = err instanceof TeltonikaDecodeError ? 'decode' : 'handler';
+    const reason = err instanceof TeltonikaDecodeError
+      ? 'decode'
+      : err instanceof StageError
+        ? err.stage        // allowlist | dedupe | sink | ack
+        : 'handler';       // genuinely unexpected: a bug, not a dependency
     this.deps.metrics.decodeErrors.inc({ reason });
     this.deps.logger.warn('session error, dropping without ack (device will resend)', {
       imei: this.imei,

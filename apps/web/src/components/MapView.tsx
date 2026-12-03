@@ -6,7 +6,7 @@ import { DEFAULT_CENTER, DEFAULT_ZOOM, DEFAULT_BASEMAP } from '@/lib/config';
 import { circleToPolygon, haversineMeters } from '@/lib/geo';
 import { BASEMAPS, BASEMAP_LAYER_IDS, BASEMAP_VISIBLE, buildBaseStyle, type BasemapId } from '@/lib/basemaps';
 import type { Position, Geofence, DrawMode, DrawnShape, Device } from '@/lib/types';
-import { motionState, MOTION_HEX, MOTION_BG, MOTION_ON, MOTION_LABEL, type MotionState } from '@/lib/motion';
+import { motionState, MOTION_HEX, MOTION_PILL, MOTION_CHIP, MOTION_ON, MOTION_LABEL, type MotionState } from '@/lib/motion';
 import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { donutSvg } from '@/lib/cluster-donut';
 import { assetSvg, type AssetType } from '@/lib/asset-icons';
@@ -478,11 +478,14 @@ function FleetStatus({
               onClick={() => onToggleStatus(s)}
               aria-pressed={on}
               data-tip={`${on ? 'Remove' : 'Filter to'} ${MOTION_LABEL[s].toLowerCase()} — ${counts[s]} of ${total}`}
-              className={`rounded-full px-3 py-1 text-xs font-semibold shadow-md transition-all ${MOTION_BG[s]} ${MOTION_ON[s]} ${
-                dim ? 'opacity-40' : ''
-              } ${on ? 'ring-2 ring-brand ring-offset-1 ring-offset-surface' : 'hover:brightness-110'}`}
+              className={`group flex items-center gap-2 rounded-full py-2 pl-4 pr-2 text-sm font-semibold shadow-lg ring-1 ring-inset ring-white/20 transition-all duration-150 active:translate-y-0 active:shadow-md ${MOTION_PILL[s]} ${MOTION_ON[s]} ${
+                dim ? 'opacity-40 saturate-50' : ''
+              } ${on ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface' : 'hover:-translate-y-0.5 hover:shadow-xl'}`}
             >
-              {MOTION_LABEL[s]}: <span className="tabular-nums">{counts[s]}</span>
+              <span className="drop-shadow-sm">{MOTION_LABEL[s]}</span>
+              <span className={`min-w-6 rounded-full px-2 py-0.5 text-center text-xs tabular-nums ${MOTION_CHIP[s]}`}>
+                {counts[s]}
+              </span>
             </button>
           );
         })}
@@ -491,7 +494,7 @@ function FleetStatus({
         <button
           onClick={onClearStatus}
           data-tip="Clear status filter"
-          className="rounded-full border border-border bg-surface/95 px-2.5 py-1 text-xs font-medium text-fg-muted shadow-md backdrop-blur hover:bg-surface-2 hover:text-fg"
+          className="rounded-full border border-border bg-surface/95 px-3.5 py-2 text-sm font-medium text-fg-muted shadow-lg backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-surface-2 hover:text-fg"
         >
           <span aria-hidden>✕</span> Clear
         </button>

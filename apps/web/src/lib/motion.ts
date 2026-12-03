@@ -79,6 +79,30 @@ export const MOTION_ON: Record<MotionState, string> = {
   inactive: 'text-white',
 };
 
+/**
+ * Pill treatment for the fleet status filter: a vertical gradient on the state
+ * colour plus a shadow tinted to match. A flat fill reads as a crude colour
+ * swatch at this size; the gradient and coloured shadow give it a little depth
+ * without inventing a colour that is not in the palette.
+ */
+export const MOTION_PILL: Record<MotionState, string> = {
+  moving: 'bg-gradient-to-b from-green-500 to-green-700 shadow-green-900/40',
+  stopped: 'bg-gradient-to-b from-yellow-400 to-yellow-500 shadow-yellow-900/40',
+  parked: 'bg-gradient-to-b from-red-500 to-red-700 shadow-red-900/40',
+  inactive: 'bg-gradient-to-b from-gray-700 to-gray-900 shadow-black/40',
+};
+
+/**
+ * Background for the count chip nested inside a pill. A translucent tint of
+ * the pill's own text colour, so it reads as a recess rather than a new hue.
+ */
+export const MOTION_CHIP: Record<MotionState, string> = {
+  moving: 'bg-black/25',
+  stopped: 'bg-black/15', // dark text on amber, so tint dark
+  parked: 'bg-black/25',
+  inactive: 'bg-white/15',
+};
+
 export const MOTION_LABEL: Record<MotionState, string> = {
   moving: 'Moving',
   stopped: 'Stopped',

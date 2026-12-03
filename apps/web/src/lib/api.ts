@@ -4,7 +4,7 @@ import type {
   Device, Position, Geofence, AlertEvent, Report, ReportType, ExportFormat,
   NotificationConfig, TeamUser, Role, LoginResult, Department, BillingSummary,
   NetworkMode, MotionMode, ReportingProfile, ReportingProfileResult, AssetType,
-  ImmobilizerConfig, ImmobilizerEvent,
+  ImmobilizerConfig, ImmobilizerEvent, AlertConfig,
 } from './types';
 
 export interface ReportParams {
@@ -124,6 +124,11 @@ export const api = {
   mfaSetup: () => request<{ secret: string; otpauthUri: string }>('/auth/mfa/setup', { method: 'POST' }),
   mfaEnable: (code: string) => request<{ enabled: boolean }>('/auth/mfa/enable', { method: 'POST', body: JSON.stringify({ code }) }),
   mfaDisable: (code: string) => request<{ enabled: boolean }>('/auth/mfa/disable', { method: 'POST', body: JSON.stringify({ code }) }),
+
+  /** Per-tenant thresholds (overspeed, offline alert, UI inactivity window). */
+  alertConfig: () => request<AlertConfig>('/alert-config'),
+  saveAlertConfig: (body: Partial<AlertConfig>) =>
+    request<AlertConfig>('/alert-config', { method: 'PUT', body: JSON.stringify(body) }),
 
   notificationConfig: () => request<NotificationConfig>('/notification-config'),
   saveNotificationConfig: (body: { webhookUrls: string[]; emailRecipients: string[] }) =>

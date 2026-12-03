@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Inject, Injectable, Param, Put, Query } from '@nestjs/common';
-import { IsBoolean, IsInt, IsOptional, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, Max, Min, ValidateIf } from 'class-validator';
 import { CurrentUser, Roles, type AuthUser } from '../../common/auth';
 import { TOKENS, type AlertRepository, type AlertConfigRepository, type TripRepository } from '../../domain/repository';
 import type { AlertConfig, AlertType } from '../../domain/entities';
@@ -13,6 +13,12 @@ export class UpdateAlertConfigDto {
   @IsOptional() @IsBoolean() ignitionAlerts?: boolean;
   @IsOptional() @IsBoolean() geofenceAlerts?: boolean;
   @IsOptional() @IsInt() @Min(30) offlineAfterSec?: number;
+
+  /**
+   * UI inactivity threshold. Floor of a minute (anything less flickers), and a
+   * ceiling of a year so a typo cannot effectively disable the state entirely.
+   */
+  @IsOptional() @IsInt() @Min(60) @Max(365 * 24 * 60 * 60) inactiveAfterSec?: number;
 }
 
 @Injectable()
@@ -35,7 +41,7 @@ export class AlertsService {
     // `undefined`, which must NOT overwrite the current value (and would send
     // NULL into NOT NULL columns on the pg path).
     const merged: AlertConfig = { ...current };
-    for (const k of ['overspeedKph', 'ignitionAlerts', 'geofenceAlerts', 'offlineAfterSec'] as const) {
+    for (const k of ['overspeedKph', 'ignitionAlerts', 'geofenceAlerts', 'offlineAfterSec', 'inactiveAfterSec'] as const) {
       if (patch[k] !== undefined) (merged[k] as AlertConfig[typeof k]) = patch[k]!;
     }
     return this.config.set(tenantId, merged);

@@ -148,12 +148,28 @@ export interface AlertEvent {
   meta: Record<string, string | number>;
 }
 
-/** Per-tenant alert configuration (thresholds + toggles). */
+/**
+ * Per-tenant alert configuration (thresholds + toggles).
+ *
+ * `inactiveAfterSec` is the odd one out: it changes nothing about alerting and
+ * only drives how the UI colours a vehicle. It lives here because this is the
+ * per-tenant settings record that already exists, and splitting one number
+ * into its own resource would buy nothing. If more display settings arrive,
+ * that is the moment to separate them.
+ */
 export interface AlertConfig {
   overspeedKph: number | null; // null disables overspeed
   ignitionAlerts: boolean;
   geofenceAlerts: boolean;
-  offlineAfterSec: number; // device-offline threshold
+  offlineAfterSec: number; // device-offline ALERT threshold
+  /**
+   * How long without a position before the UI shows a vehicle as inactive
+   * (black dot, "Inactive" tile). Deliberately far longer than the alert
+   * threshold: an alert is about something going wrong right now, whereas this
+   * answers "is this vehicle still part of the working fleet?" — and a van
+   * parked over a long weekend is not a fault.
+   */
+  inactiveAfterSec: number;
 }
 
 export const DEFAULT_ALERT_CONFIG: AlertConfig = {
@@ -161,6 +177,7 @@ export const DEFAULT_ALERT_CONFIG: AlertConfig = {
   ignitionAlerts: true,
   geofenceAlerts: true,
   offlineAfterSec: 600,
+  inactiveAfterSec: 7 * 24 * 60 * 60, // 7 days
 };
 
 /** Per-tenant alert notification delivery config. */

@@ -7,6 +7,7 @@ import { circleToPolygon, haversineMeters } from '@/lib/geo';
 import { BASEMAPS, BASEMAP_LAYER_IDS, BASEMAP_VISIBLE, buildBaseStyle, type BasemapId } from '@/lib/basemaps';
 import type { Position, Geofence, DrawMode, DrawnShape, Device } from '@/lib/types';
 import { motionState, MOTION_HEX, MOTION_LABEL, type MotionState } from '@/lib/motion';
+import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { donutSvg } from '@/lib/cluster-donut';
 import { assetSvg, type AssetType } from '@/lib/asset-icons';
 
@@ -41,6 +42,7 @@ interface Props {
  * re-adding, so live pushes are cheap.
  */
 export function MapView({ positions, devices, selectedId, history, geofences, playback, drawMode, followId, focus, onSelect, onShapeDrawn, fullscreen, onToggleFullscreen, statusFilter, onToggleStatus, onClearStatus }: Props) {
+  const inactiveAfterSec = useInactiveAfterSec();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markers = useRef<Map<string, Marker>>(new Map());
@@ -118,7 +120,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
       type: 'FeatureCollection',
       features: Object.entries(positions).flatMap(([deviceId, pos]) => {
         const device = deviceById.get(deviceId);
-        const state = motionState(device ?? ({ status: 'active' } as Device), pos, now);
+        const state = motionState(device ?? ({ status: 'active' } as Device), pos, now, inactiveAfterSec);
         if (statusFilter.size > 0 && !statusFilter.has(state)) return [];
         return [{
           type: 'Feature' as const,
@@ -137,7 +139,7 @@ export function MapView({ positions, devices, selectedId, history, geofences, pl
       }),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [positions, deviceById, clock, statusFilter]);
+  }, [positions, deviceById, clock, statusFilter, inactiveAfterSec]);
 
   // Push features into the clustered source (created on first use).
   useEffect(() => {
@@ -448,13 +450,14 @@ function FleetStatus({
   onToggleStatus: (s: MotionState) => void;
   onClearStatus: () => void;
 }) {
+  const inactiveAfterSec = useInactiveAfterSec();
   const counts = useMemo(() => {
     const now = Date.now();
     const c: Record<MotionState, number> = { moving: 0, stopped: 0, parked: 0, inactive: 0 };
-    for (const d of devices) c[motionState(d, positions[d.id], now)]++;
+    for (const d of devices) c[motionState(d, positions[d.id], now, inactiveAfterSec)]++;
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [devices, positions, clock]);
+  }, [devices, positions, clock, inactiveAfterSec]);
   const total = devices.length;
   const filtering = statusFilter.size > 0;
 

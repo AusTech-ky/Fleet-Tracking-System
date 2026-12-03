@@ -168,6 +168,38 @@ test('asset type: defaults to car, accepts the bounded set, rejects anything els
   assert.equal((await http('PATCH', `/devices/${car.body.id}/asset-type`, { token, body: { assetType: 'nope' } })).status, 400);
 });
 
+test('inactivity window: defaults to 7 days, per tenant, bounded, independent of the alert threshold', async () => {
+  const token = await newTenant('Activity Co', 'admin@activity.ky');
+
+  const initial = (await http('GET', '/alert-config', { token })).body;
+  assert.equal(initial.inactiveAfterSec, 604800, 'defaults to 7 days');
+  assert.equal(initial.offlineAfterSec, 600, 'the alert threshold is a different number');
+
+  const saved = await http('PUT', '/alert-config', { token, body: { inactiveAfterSec: 3 * 24 * 60 * 60 } });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.inactiveAfterSec, 259200);
+  assert.equal((await http('GET', '/alert-config', { token })).body.inactiveAfterSec, 259200, 'persisted');
+
+  // A partial PUT must not disturb the neighbouring thresholds.
+  assert.equal(saved.body.offlineAfterSec, 600, 'offline alert threshold untouched');
+  assert.equal(saved.body.overspeedKph, 90, 'overspeed untouched');
+
+  // ...and changing the alert threshold must not disturb this one. They look
+  // alike and are easy to conflate; they are deliberately separate.
+  const offline = await http('PUT', '/alert-config', { token, body: { offlineAfterSec: 1800 } });
+  assert.equal(offline.body.offlineAfterSec, 1800);
+  assert.equal(offline.body.inactiveAfterSec, 259200, 'inactivity window untouched');
+
+  // Bounds: a minute floor (anything less flickers) and a one-year ceiling.
+  assert.equal((await http('PUT', '/alert-config', { token, body: { inactiveAfterSec: 59 } })).status, 400);
+  assert.equal((await http('PUT', '/alert-config', { token, body: { inactiveAfterSec: 366 * 86400 } })).status, 400);
+  assert.equal((await http('PUT', '/alert-config', { token, body: { inactiveAfterSec: 60 } })).status, 200, 'the floor itself is allowed');
+
+  // Per tenant: another customer keeps the default.
+  const other = await newTenant('Other Activity Co', 'admin@otheractivity.ky');
+  assert.equal((await http('GET', '/alert-config', { token: other })).body.inactiveAfterSec, 604800);
+});
+
 test('SIM details: recorded at provisioning, editable, normalised, unique per tenant, clearable', async () => {
   const token = await newTenant('SIM Co', 'admin@sim.ky');
 

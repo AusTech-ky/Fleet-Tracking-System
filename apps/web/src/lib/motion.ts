@@ -8,8 +8,8 @@ import type { Device, Position } from './types';
  *   moving    green   speed > 0
  *   stopped   yellow  speed 0, ignition ON  (idling, traffic, at a job)
  *   parked    red     speed 0, ignition OFF
- *   inactive  black   no report within INACTIVE_AFTER_SEC, or never reported,
- *                     or the device is suspended/retired
+ *   inactive  black   no report within the tenant's inactivity window, or
+ *                     never reported, or the device is suspended/retired
  *
  * Stopped vs parked is decided by ignition — that is exactly the signal the
  * FTC927 reports, and it's the line operators care about ("engine running while
@@ -18,13 +18,25 @@ import type { Device, Position } from './types';
  */
 export type MotionState = 'moving' | 'stopped' | 'parked' | 'inactive';
 
-/** No fix for this long → the vehicle is treated as inactive. */
-export const INACTIVE_AFTER_SEC = 10 * 60;
+/**
+ * No fix for this long → the vehicle is treated as inactive.
+ *
+ * Only a fallback: the live value is the tenant's `inactiveAfterSec`, read via
+ * `useInactiveAfterSec()`. This constant is what we use before that setting has
+ * loaded, and it matches the server default so the two never disagree once it
+ * arrives.
+ */
+export const INACTIVE_AFTER_SEC = 7 * 24 * 60 * 60;
 
-export function motionState(d: Device, pos: Position | undefined, now = Date.now()): MotionState {
+export function motionState(
+  d: Device,
+  pos: Position | undefined,
+  now = Date.now(),
+  inactiveAfterSec = INACTIVE_AFTER_SEC,
+): MotionState {
   if (d.status === 'suspended' || d.status === 'retired') return 'inactive';
   if (!pos) return 'inactive';
-  if ((now - Date.parse(pos.ts)) / 1000 > INACTIVE_AFTER_SEC) return 'inactive';
+  if ((now - Date.parse(pos.ts)) / 1000 > inactiveAfterSec) return 'inactive';
   if (pos.speedKph > 0) return 'moving';
   if (pos.ignition === true) return 'stopped';
   return 'parked';

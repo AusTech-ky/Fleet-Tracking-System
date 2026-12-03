@@ -172,3 +172,14 @@ export interface ImmobilizerEvent {
   ok: boolean;
   ts: string;
 }
+
+/** Per-tenant thresholds. `inactiveAfterSec` drives the map/tile colouring. */
+export interface AlertConfig {
+  overspeedKph: number | null;
+  ignitionAlerts: boolean;
+  geofenceAlerts: boolean;
+  /** device_offline ALERT threshold */
+  offlineAfterSec: number;
+  /** how long without a position before the UI shows a vehicle as inactive */
+  inactiveAfterSec: number;
+}

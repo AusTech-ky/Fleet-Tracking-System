@@ -18,6 +18,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAction } from '@/components/Toast';
 import type { Position, DrawMode, DrawnShape, Device, AssetType } from '@/lib/types';
 import { motionState, type MotionState } from '@/lib/motion';
+import { useInactiveAfterSec } from '@/lib/fleet-settings';
 
 const MapView = dynamic(() => import('@/components/MapView').then((m) => m.MapView), {
   ssr: false,
@@ -283,9 +284,10 @@ export default function Dashboard() {
   // Same classifier as the map markers and the fleet-status tiles, so this
   // number always equals the count of green dots (speed alone would call a
   // vehicle whose last fix was hours ago "moving").
+  const inactiveAfterSec = useInactiveAfterSec();
   const movingCount = useMemo(
-    () => (devicesQuery.data ?? []).filter((d) => motionState(d, positions[d.id]) === 'moving').length,
-    [devicesQuery.data, positions],
+    () => (devicesQuery.data ?? []).filter((d) => motionState(d, positions[d.id], Date.now(), inactiveAfterSec) === 'moving').length,
+    [devicesQuery.data, positions, inactiveAfterSec],
   );
   const history = historyQuery.data ?? [];
   const selectedDevice = devicesQuery.data?.find((d) => d.id === selectedId) ?? null;

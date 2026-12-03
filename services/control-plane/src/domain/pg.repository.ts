@@ -369,17 +369,19 @@ export class PgAlertConfigRepository implements AlertConfigRepository {
   async get(tenantId: string): Promise<AlertConfig> {
     const { rows } = await this.pool.query(
       `SELECT overspeed_kph AS "overspeedKph", ignition_alerts AS "ignitionAlerts",
-              geofence_alerts AS "geofenceAlerts", offline_after_sec AS "offlineAfterSec"
+              geofence_alerts AS "geofenceAlerts", offline_after_sec AS "offlineAfterSec",
+              inactive_after_sec AS "inactiveAfterSec"
        FROM alert_config WHERE tenant_id=$1`, [tenantId]);
     return rows[0] ?? { ...DEFAULT_ALERT_CONFIG };
   }
   async set(tenantId: string, c: AlertConfig) {
     await this.pool.query(
-      `INSERT INTO alert_config (tenant_id, overspeed_kph, ignition_alerts, geofence_alerts, offline_after_sec)
-       VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO alert_config (tenant_id, overspeed_kph, ignition_alerts, geofence_alerts, offline_after_sec, inactive_after_sec)
+       VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (tenant_id) DO UPDATE SET
-         overspeed_kph=$2, ignition_alerts=$3, geofence_alerts=$4, offline_after_sec=$5`,
-      [tenantId, c.overspeedKph, c.ignitionAlerts, c.geofenceAlerts, c.offlineAfterSec],
+         overspeed_kph=$2, ignition_alerts=$3, geofence_alerts=$4, offline_after_sec=$5,
+         inactive_after_sec=$6`,
+      [tenantId, c.overspeedKph, c.ignitionAlerts, c.geofenceAlerts, c.offlineAfterSec, c.inactiveAfterSec],
     );
     return c;
   }

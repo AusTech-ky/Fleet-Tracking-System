@@ -10,6 +10,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { AssetGlyph } from '@/components/AssetTypePicker';
 import { ASSET_LABEL, type AssetType } from '@/lib/asset-icons';
 import { motionState, MOTION_HEX, MOTION_LABEL, type MotionState } from '@/lib/motion';
+import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { relativeTime } from '@/lib/format';
 import type { Position } from '@/lib/types';
 
@@ -52,12 +53,13 @@ export default function OverviewPage() {
 
   // --- derived metrics --------------------------------------------------
   const now = Date.now();
+  const inactiveAfterSec = useInactiveAfterSec();
   const statusCounts = useMemo(() => {
     const c: Record<MotionState, number> = { moving: 0, stopped: 0, parked: 0, inactive: 0 };
-    for (const d of devices) c[motionState(d, positions[d.id], now)]++;
+    for (const d of devices) c[motionState(d, positions[d.id], now, inactiveAfterSec)]++;
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [devices, positions]);
+  }, [devices, positions, inactiveAfterSec]);
 
   const assetCounts = useMemo(() => {
     const c = new Map<AssetType, number>();
@@ -82,7 +84,7 @@ export default function OverviewPage() {
 
   // Vehicles that need a look: inactive, or reporting but with no fix in a while.
   const needsAttention = devices
-    .map((d) => ({ d, pos: positions[d.id], state: motionState(d, positions[d.id], now) }))
+    .map((d) => ({ d, pos: positions[d.id], state: motionState(d, positions[d.id], now, inactiveAfterSec) }))
     .filter((x) => x.state === 'inactive')
     .sort((a, b) => (a.pos?.ts ?? '').localeCompare(b.pos?.ts ?? ''));
 

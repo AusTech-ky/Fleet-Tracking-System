@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ToastProvider } from './Toast';
+import { FleetSettingsProvider } from '@/lib/fleet-settings';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -9,7 +10,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
   return (
     <QueryClientProvider client={client}>
-      <ToastProvider>{children}</ToastProvider>
+      <FleetSettingsProvider>
+        <ToastProvider>{children}</ToastProvider>
+      </FleetSettingsProvider>
     </QueryClientProvider>
   );
 }

@@ -83,12 +83,13 @@ were each right in isolation and are confusing together.
 |---|---|---|---|
 | Not connected | no open TCP socket right now | 90s Redis TTL, 30s heartbeat | `services/ingestion/src/presence.ts` |
 | Stale | last position older than 2 min | 120s, hard-coded | `apps/web/src/lib/format.ts` (`isStale`) |
-| Inactive (fleet tiles, map dot) | last fix older than 10 min, or none ever, or suspended/retired | `INACTIVE_AFTER_SEC = 600`, hard-coded | `apps/web/src/lib/motion.ts` |
-| `device_offline` alert | stopped reporting | `offlineAfterSec`, default 600, per tenant, min 30 | `services/control-plane/src/engine/alerts.ts` |
+| Inactive (fleet tiles, map dot) | last fix older than the window, or none ever, or suspended/retired | `inactiveAfterSec`, default 7 days, per tenant, editable in Settings | `apps/web/src/lib/motion.ts` |
+| `device_offline` alert | stopped reporting | `offlineAfterSec`, default 600, per tenant, stored but **no UI** | `services/control-plane/src/engine/alerts.ts` |
 
-Two of these default to 600 seconds, which makes them look linked. They are
-not: raising the alert threshold in Settings leaves the map and the tiles going
-black at ten minutes regardless.
+The UI inactivity window was made configurable (Settings → Device activity) and
+its default moved from 10 minutes to 7 days. `offlineAfterSec` is still
+unexposed, and the bug below is why it was left that way: shipping a knob that
+provably does nothing would be worse than not shipping it.
 
 **Scope.**
 
@@ -101,13 +102,14 @@ black at ten minutes regardless.
    `connectedSince`, so a tracker that is connected right now and waiting for
    its first GPS fix is shown identically to one with a dead SIM. The device
    detail card already distinguishes these (see `NoPositionYet`); the map dot
-   and the tiles do not.
-3. **Decide whether the thresholds should be one setting or deliberately
-   several**, then make the code say so. If they stay separate, name them so it
-   is obvious they are unrelated. If they unify, `offlineAfterSec` is the one
-   that is already per tenant and already has a UI.
+   and the tiles do not. More pressing now that the window is 7 days: a device
+   that died on Tuesday shows as Parked all week.
+3. **Expose `offlineAfterSec` in Settings** — but only after the bug below is
+   fixed, and next to the inactivity window so the difference between them is
+   visible rather than something to be inferred.
 4. Consider whether `isStale` earns its place at all once the above is done —
-   120s amber on a tracker with a 5-minute reporting interval is noise.
+   120s amber on a tracker with a 5-minute reporting interval is noise, and it
+   is now wildly out of step with a 7-day inactivity window.
 
 **Careful about.** `status` means two unrelated things in conversation: the
 administrative `DeviceStatus` (`provisioned`/`active`/`suspended`/`retired`,
@@ -125,11 +127,13 @@ everywhere it ought to.
 
 `telemetry.consumer.ts:139` passes `DEFAULT_ALERT_CONFIG` to
 `alertEngine.sweepOffline()`, so the sweep always uses the hard-coded 600
-seconds — even though `offlineAfterSec` is stored per tenant, validated
-(`@Min(30)`), and editable in Settings.
+seconds — even though `offlineAfterSec` is stored per tenant and validated
+(`@Min(30)`).
 
-So an operator can change the device-offline threshold, see it saved, see it
-reflected in the UI, and have it never take effect.
+It is reachable today only through the API (`PUT /alert-config`), so an
+integrator can set it, read it back, and have it never take effect. This is
+also why the Settings UI deliberately exposes the inactivity window and not
+this one — see the entry above.
 
 The sweep is tenant-agnostic by construction (it walks per-device state and
 carries each device's tenant on the emitted alert), so the fix is not quite a

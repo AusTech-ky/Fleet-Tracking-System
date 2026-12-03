@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input } from './ui';
 import { relativeTime } from '@/lib/format';
 import { motionState, motionHint, MOTION_BG, type MotionState } from '@/lib/motion';
+import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { AssetGlyph } from './AssetTypePicker';
 import { ASSET_LABEL } from '@/lib/asset-icons';
 import type { Device, Position, Department } from '@/lib/types';
@@ -44,8 +45,10 @@ interface TreeNode {
 }
 
 /** Sidebar dot: same classifier as the map marker, so the two never disagree. */
-function statusDot(d: Device, pos: Position | undefined): { cls: string; title: string } {
-  const state = motionState(d, pos);
+function statusDot(d: Device, pos: Position | undefined, inactiveAfterSec: number): { cls: string; title: string } {
+  // A plain helper, not a component: it is called once per device inside a
+  // render loop, so the threshold is passed in rather than read from context.
+  const state = motionState(d, pos, Date.now(), inactiveAfterSec);
   return { cls: MOTION_BG[state], title: motionHint(state, pos, relativeTime) };
 }
 
@@ -150,6 +153,7 @@ export function DeviceTree({
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const drag = useRef<DragPayload | null>(null);
 
+  const inactiveAfterSec = useInactiveAfterSec();
   const q = query.trim().toLowerCase();
 
   const matches = (d: Device) => {
@@ -160,7 +164,7 @@ export function DeviceTree({
   // ---- build the tree ------------------------------------------------------
   const { roots, allDevices } = useMemo(() => {
     const now = Date.now();
-    const passesStatus = (d: Device) => statusFilter.size === 0 || statusFilter.has(motionState(d, positions[d.id], now));
+    const passesStatus = (d: Device) => statusFilter.size === 0 || statusFilter.has(motionState(d, positions[d.id], now, inactiveAfterSec));
     const visible = devices.filter((d) => passesStatus(d) && (!q || matches(d)));
     const known = new Set(departments.map((g) => g.id));
 
@@ -306,7 +310,7 @@ export function DeviceTree({
   // ---- rendering -----------------------------------------------------------
   const renderDevice = (d: Device, depth: number) => {
     const pos = positions[d.id];
-    const dot = statusDot(d, pos);
+    const dot = statusDot(d, pos, inactiveAfterSec);
     const active = d.id === selectedId;
     return (
       <div

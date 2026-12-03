@@ -7,6 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useAction } from '@/components/Toast';
 import { Button, Card, Input, Badge } from '@/components/ui';
+import { splitDuration, toSeconds, formatDuration, type DurationUnit } from '@/lib/duration';
 import type { Role, Department } from '@/lib/types';
 
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -50,6 +51,7 @@ export default function SettingsPage() {
       </header>
 
       <BillingSection qc={qc} />
+      <ActivitySection qc={qc} />
       <NotificationsSection qc={qc} />
       <SecuritySection />
       <DepartmentsSection qc={qc} />
@@ -150,6 +152,102 @@ function DepartmentsSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
         </select>
         <Button disabled={!name.trim()} onClick={add}>Add department</Button>
         {msg && <span className="text-xs text-danger">{msg}</span>}
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * How long a vehicle may go without reporting before the map and the fleet
+ * tiles call it inactive.
+ *
+ * This used to be hard-coded at ten minutes, which meant a van parked overnight
+ * was indistinguishable from one with a dead SIM. The right answer differs by
+ * fleet — a taxi versus seasonal plant — so it is a per-tenant setting.
+ */
+function ActivitySection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
+  const { data } = useQuery({ queryKey: ['alert-config'], queryFn: api.alertConfig });
+  const [value, setValue] = useState('7');
+  const [unit, setUnit] = useState<DurationUnit>('days');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (data) {
+      const d = splitDuration(data.inactiveAfterSec);
+      setValue(String(d.value));
+      setUnit(d.unit);
+    }
+  }, [data]);
+
+  const n = Number(value);
+  const seconds = Number.isFinite(n) && n > 0 ? toSeconds(n, unit) : NaN;
+  // Mirrors the server's bounds (@Min(60) / @Max one year) so the reason for a
+  // refusal is visible before the round trip.
+  const invalid =
+    !Number.isFinite(seconds) ? 'Enter a number greater than zero.'
+    : seconds < 60 ? 'Must be at least 1 minute.'
+    : seconds > 365 * 24 * 60 * 60 ? 'Must be a year or less.'
+    : null;
+  const dirty = data ? seconds !== data.inactiveAfterSec : false;
+
+  async function save() {
+    if (invalid || !dirty) return;
+    setSaving(true);
+    setMsg(null);
+    try {
+      await api.saveAlertConfig({ inactiveAfterSec: seconds });
+      // The map, sidebar and tiles all read this through context — invalidating
+      // recolours them without a reload.
+      await qc.invalidateQueries({ queryKey: ['alert-config'] });
+      setMsg('Saved.');
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card className="p-4">
+      <h2 className="mb-1 font-semibold">Device activity</h2>
+      <p className="mb-3 text-xs text-fg-muted">
+        How long a vehicle may go without reporting before it is shown as{' '}
+        <span className="font-medium text-fg">Inactive</span> on the map and in the fleet tiles.
+      </p>
+      <label className="mb-1 block text-xs text-fg-muted">Mark inactive after</label>
+      <div className="mb-2 flex items-center gap-2">
+        <Input
+          inputMode="numeric"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-invalid={!!invalid}
+          className={`w-24 ${invalid ? 'border-danger focus:border-danger focus:ring-danger/30' : ''}`}
+        />
+        <select
+          value={unit}
+          onChange={(e) => setUnit(e.target.value as DurationUnit)}
+          className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+        >
+          <option value="minutes">minutes</option>
+          <option value="hours">hours</option>
+          <option value="days">days</option>
+        </select>
+      </div>
+      {invalid
+        ? <p className="mb-3 text-xs text-danger">{invalid}</p>
+        : <p className="mb-3 text-xs text-fg-subtle">
+            A vehicle that last reported more than {formatDuration(seconds)} ago turns black.
+            Anything more recent is shown as moving, stopped or parked.
+          </p>}
+      <p className="mb-3 text-xs text-fg-subtle">
+        This only changes how vehicles are coloured. It is separate from the device-offline
+        alert, which is about something going wrong right now rather than whether a vehicle
+        is still part of the working fleet.
+      </p>
+      <div className="flex items-center gap-2">
+        <Button onClick={save} disabled={!!invalid || !dirty || saving}>{saving ? 'Saving…' : 'Save'}</Button>
+        {msg && <span className="text-xs text-fg-muted">{msg}</span>}
       </div>
     </Card>
   );

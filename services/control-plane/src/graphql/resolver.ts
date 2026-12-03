@@ -77,6 +77,6 @@ export class FleetResolver {
     @Args('model') model: string,
     @Args('departmentId', { type: () => ID, nullable: true }) departmentId?: string,
   ) {
-    return this.deviceSvc.provision(user, imei, model, departmentId ?? undefined);
+    return this.deviceSvc.provision(user, { imei, model, departmentId: departmentId ?? undefined });
   }
 }

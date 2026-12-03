@@ -21,6 +21,29 @@ export class CreateDeviceDto {
   @IsOptional()
   @IsString()
   departmentId?: string | null;
+
+  /** SIM identifiers. Shape is checked in the service, which owns normalisation. */
+  @IsOptional()
+  @IsString()
+  iccid?: string | null;
+
+  @IsOptional()
+  @IsString()
+  msisdn?: string | null;
+}
+
+/**
+ * Record (or clear) the SIM in a tracker. Both fields are optional so you can
+ * set one without touching the other; an empty string clears a field.
+ */
+export class SetSimDto {
+  @IsOptional()
+  @IsString()
+  iccid?: string | null;
+
+  @IsOptional()
+  @IsString()
+  msisdn?: string | null;
 }
 
 export class RenameDeviceDto {

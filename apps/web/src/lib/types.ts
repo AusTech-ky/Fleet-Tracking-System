@@ -11,6 +11,10 @@ export interface Device {
   /** asset category → map icon */
   assetType: AssetType;
   status: DeviceStatus;
+  /** ICCID of the SIM/eSIM profile in this tracker; null = not recorded. */
+  iccid: string | null;
+  /** The SIM's phone number, for SMS commands; null = not recorded. */
+  msisdn: string | null;
   vehicleId: string | null;
   departmentId: string | null;
   createdAt: string;

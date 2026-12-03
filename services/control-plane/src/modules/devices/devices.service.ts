@@ -1,16 +1,32 @@
-import { Inject, Injectable, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Inject, Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { TelemetryConsumer } from '../telemetry/telemetry.consumer';
 import { randomUUID } from 'node:crypto';
 import { TOKENS, type DeviceRepository, type OrgUnitRepository } from '../../domain/repository';
 import type { AllowListPublisher, DevicePresence } from '../../integrations/ports';
 import type { Device, DeviceStatus, AssetType } from '../../domain/entities';
+import { normalizeIccid, normalizeMsisdn, SimFormatError } from '../../domain/sim';
 import type { AuthUser } from '../../common/auth';
 import { descendantIds } from '../../engine/org';
 import { BillingService } from '../billing/billing';
 
 /** A device may send data only while provisioned or active. */
 const SENDING_STATUSES: DeviceStatus[] = ['provisioned', 'active'];
+
+/**
+ * Everything needed to register a tracker. An object rather than positional
+ * arguments: this list grows, and `provision(user, imei, model, null, null, 'car')`
+ * is unreadable at the call site and easy to get wrong by one position.
+ */
+export interface ProvisionInput {
+  imei: string;
+  model: string;
+  name?: string | null;
+  assetType?: AssetType;
+  departmentId?: string | null;
+  iccid?: string | null;
+  msisdn?: string | null;
+}
 
 @Injectable()
 export class DevicesService {
@@ -44,21 +60,79 @@ export class DevicesService {
     return [...descendantIds(units, user.departmentId)];
   }
 
-  async provision(user: AuthUser, imei: string, model: string, departmentId?: string | null, name?: string | null, assetType: AssetType = 'car'): Promise<Device> {
+  async provision(user: AuthUser, input: ProvisionInput): Promise<Device> {
+    const { imei, model, assetType = 'car' } = input;
     if (await this.devices.findByImei(imei)) {
       throw new ConflictException(`Device with IMEI ${imei} already exists`);
     }
     await this.billing.assertCanAddDevice(user.tenantId); // plan quota
     // Default to the provisioner's own department; validate it's within scope.
-    const dept = departmentId !== undefined ? departmentId : user.departmentId;
+    const dept = input.departmentId !== undefined ? input.departmentId : user.departmentId;
     await this.assertDepartmentInScope(user, dept);
 
+    const iccid = this.parseIccid(input.iccid);
+    const msisdn = this.parseMsisdn(input.msisdn);
+    if (iccid) await this.assertIccidFree(user.tenantId, iccid, null);
+
     const device = await this.devices.create({
-      id: randomUUID(), tenantId: user.tenantId, imei, name: name ?? null, model, assetType,
-      status: 'provisioned', vehicleId: null, departmentId: dept ?? null,
+      id: randomUUID(), tenantId: user.tenantId, imei, name: input.name ?? null, model, assetType,
+      status: 'provisioned', iccid, msisdn, vehicleId: null, departmentId: dept ?? null,
     });
     await this.allowList.add(imei); // ingestion accepts it immediately
     return device;
+  }
+
+  /**
+   * Record which SIM is in this tracker.
+   *
+   * Carrier portals index SIMs by ICCID and have no idea which device each one
+   * ended up in, so this is the only place the two halves meet. Passing null
+   * for a field clears it.
+   */
+  async setSim(user: AuthUser, id: string, patch: { iccid?: string | null; msisdn?: string | null }): Promise<Device> {
+    await this.get(user, id); // tenant + department scope check
+    const next: Partial<Device> = {};
+    if (patch.iccid !== undefined) {
+      const iccid = this.parseIccid(patch.iccid);
+      if (iccid) await this.assertIccidFree(user.tenantId, iccid, id);
+      next.iccid = iccid;
+    }
+    if (patch.msisdn !== undefined) next.msisdn = this.parseMsisdn(patch.msisdn);
+
+    const updated = await this.devices.update(user.tenantId, id, next);
+    if (!updated) throw new NotFoundException('Device not found');
+    return updated;
+  }
+
+  private parseIccid(raw: string | null | undefined): string | null {
+    try {
+      return normalizeIccid(raw);
+    } catch (e) {
+      throw e instanceof SimFormatError ? new BadRequestException(e.message) : e;
+    }
+  }
+
+  private parseMsisdn(raw: string | null | undefined): string | null {
+    try {
+      return normalizeMsisdn(raw);
+    } catch (e) {
+      throw e instanceof SimFormatError ? new BadRequestException(e.message) : e;
+    }
+  }
+
+  /**
+   * A SIM is in exactly one tracker. Catching this here (rather than letting
+   * the unique index fire) means the in-memory and Postgres backends behave
+   * identically, and the message can name the device actually holding it --
+   * which is the whole question the operator is trying to answer.
+   */
+  private async assertIccidFree(tenantId: string, iccid: string, exceptDeviceId: string | null) {
+    const holder = await this.devices.findByIccid(tenantId, iccid);
+    if (holder && holder.id !== exceptDeviceId) {
+      throw new ConflictException(
+        `That SIM is already recorded against ${holder.name?.trim() || holder.imei}`,
+      );
+    }
   }
 
   async rename(user: AuthUser, id: string, name: string | null): Promise<Device> {

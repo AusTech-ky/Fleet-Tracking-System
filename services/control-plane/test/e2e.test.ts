@@ -168,6 +168,73 @@ test('asset type: defaults to car, accepts the bounded set, rejects anything els
   assert.equal((await http('PATCH', `/devices/${car.body.id}/asset-type`, { token, body: { assetType: 'nope' } })).status, 400);
 });
 
+test('SIM details: recorded at provisioning, editable, normalised, unique per tenant, clearable', async () => {
+  const token = await newTenant('SIM Co', 'admin@sim.ky');
+
+  // Provisioning without SIM details must still work — the tracker is often
+  // registered before anyone knows which SIM went into it.
+  const bare = await http('POST', '/devices', { token, body: { imei: '860000000007771', model: 'FTC927' } });
+  assert.equal(bare.status, 201);
+  assert.equal(bare.body.iccid, null);
+  assert.equal(bare.body.msisdn, null);
+
+  // Provisioning with them, in the messy form a carrier portal hands you.
+  const withSim = await http('POST', '/devices', {
+    token,
+    body: { imei: '860000000007772', model: 'FTC927', iccid: '8944 4744 0001 1160 702', msisdn: '+49 152 9966 7156' },
+  });
+  assert.equal(withSim.status, 201);
+  assert.equal(withSim.body.iccid, '8944474400011160702', 'stored canonically, not as typed');
+  assert.equal(withSim.body.msisdn, '+4915299667156');
+
+  // Fitting a SIM after the fact.
+  const patched = await http('PATCH', `/devices/${bare.body.id}/sim`, {
+    token, body: { iccid: '8944474400011160694', msisdn: '4915299667155' },
+  });
+  assert.equal(patched.status, 200);
+  assert.equal(patched.body.iccid, '8944474400011160694');
+  assert.equal((await http('GET', `/devices/${bare.body.id}`, { token })).body.iccid, '8944474400011160694', 'persisted');
+
+  // A SIM lives in exactly one tracker: claiming one already recorded against
+  // another device is the precise mix-up this feature exists to prevent.
+  const clash = await http('PATCH', `/devices/${bare.body.id}/sim`, { token, body: { iccid: '8944474400011160702' } });
+  assert.equal(clash.status, 409);
+  assert.equal((await http('GET', `/devices/${bare.body.id}`, { token })).body.iccid, '8944474400011160694', 'left untouched');
+
+  // Re-saving a device's own ICCID is not a clash with itself.
+  assert.equal((await http('PATCH', `/devices/${bare.body.id}/sim`, { token, body: { iccid: '8944474400011160694' } })).status, 200);
+
+  // Rubbish is refused with a 400, not stored to be puzzled over later. An
+  // IMEI in the ICCID box is the most likely slip of all.
+  assert.equal((await http('PATCH', `/devices/${bare.body.id}/sim`, { token, body: { iccid: '860693084613778' } })).status, 400);
+  assert.equal((await http('PATCH', `/devices/${bare.body.id}/sim`, { token, body: { msisdn: 'call me' } })).status, 400);
+
+  // One field at a time: patching the number must not wipe the ICCID.
+  const only = await http('PATCH', `/devices/${bare.body.id}/sim`, { token, body: { msisdn: '4915299667199' } });
+  assert.equal(only.body.iccid, '8944474400011160694', 'untouched field survives');
+  assert.equal(only.body.msisdn, '4915299667199');
+
+  // Clearing, so the SIM can be moved into a replacement tracker.
+  const cleared = await http('PATCH', `/devices/${bare.body.id}/sim`, { token, body: { iccid: '', msisdn: '' } });
+  assert.equal(cleared.body.iccid, null);
+  assert.equal(cleared.body.msisdn, null);
+  // And now the freed ICCID can be claimed by the other device.
+  assert.equal((await http('PATCH', `/devices/${withSim.body.id}/sim`, { token, body: { iccid: '8944474400011160694' } })).status, 200);
+
+  // Another tenant may hold the same ICCID without being told it exists here:
+  // uniqueness is per tenant precisely so a 409 can't leak across customers.
+  const other = await newTenant('Other SIM Co', 'admin@othersim.ky');
+  const elsewhere = await http('POST', '/devices', {
+    token: other, body: { imei: '860000000007773', model: 'FTC927', iccid: '8944474400011160694' },
+  });
+  assert.equal(elsewhere.status, 201);
+
+  // Viewers may not edit SIM details.
+  await http('POST', '/users', { token, body: { email: 'viewer@sim.ky', password: 'password123', role: 'viewer' } });
+  const viewer = (await http('POST', '/auth/login', { body: { email: 'viewer@sim.ky', password: 'password123' } })).body.accessToken;
+  assert.equal((await http('PATCH', `/devices/${bare.body.id}/sim`, { token: viewer, body: { msisdn: '4915299667100' } })).status, 403);
+});
+
 test('immobilizer: disabled by default, enable + wire, speed-gated, immobilize/mobilize, audited, admin-only', async () => {
   const admin = await newTenant('Immob Co', 'admin@immob.ky');
   const IMEI = '860000000004444';

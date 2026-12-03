@@ -46,6 +46,11 @@ export interface DeviceRepository {
   findById(tenantId: string, id: string, opts?: { includeDeleted?: boolean }): Promise<Device | null>;
   /** Live device with this IMEI (deleted rows keep their IMEI but never match here). */
   findByImei(imei: string): Promise<Device | null>;
+  /**
+   * Live device in this tenant holding this SIM. Tenant-scoped so one customer
+   * can never learn that another is using a given ICCID.
+   */
+  findByIccid(tenantId: string, iccid: string): Promise<Device | null>;
   /** List a tenant's LIVE devices; if departmentIds is given, only those departments. */
   list(tenantId: string, departmentIds?: string[]): Promise<Device[]>;
   /** A tenant's soft-deleted devices, for the "recently deleted" view / restore. */

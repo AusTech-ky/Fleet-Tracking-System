@@ -82,16 +82,16 @@ export class PgUserRepository implements UserRepository {
 
 export class PgDeviceRepository implements DeviceRepository {
   constructor(private readonly pool: Pool) {}
-  private cols = `id, tenant_id AS "tenantId", imei, name, model, asset_type AS "assetType", status, vehicle_id AS "vehicleId", department_id AS "departmentId", created_at AS "createdAt", deleted_at AS "deletedAt"`;
+  private cols = `id, tenant_id AS "tenantId", imei, name, model, asset_type AS "assetType", status, iccid, msisdn, vehicle_id AS "vehicleId", department_id AS "departmentId", created_at AS "createdAt", deleted_at AS "deletedAt"`;
   // Every normal read carries this. Deleted rows are invisible unless a
   // method explicitly opts in (findById includeDeleted, listDeleted, restore).
   private live = `deleted_at IS NULL`;
 
   async create(d: Omit<Device, 'createdAt' | 'deletedAt'>) {
     const { rows } = await this.pool.query(
-      `INSERT INTO device (id, tenant_id, imei, name, model, asset_type, status, vehicle_id, department_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${this.cols}`,
-      [d.id, d.tenantId, d.imei, d.name, d.model, d.assetType, d.status, d.vehicleId, d.departmentId],
+      `INSERT INTO device (id, tenant_id, imei, name, model, asset_type, status, iccid, msisdn, vehicle_id, department_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING ${this.cols}`,
+      [d.id, d.tenantId, d.imei, d.name, d.model, d.assetType, d.status, d.iccid, d.msisdn, d.vehicleId, d.departmentId],
     );
     return rows[0];
   }
@@ -103,6 +103,11 @@ export class PgDeviceRepository implements DeviceRepository {
   }
   async findByImei(imei: string) {
     const { rows } = await this.pool.query(`SELECT ${this.cols} FROM device WHERE imei=$1 AND ${this.live}`, [imei]);
+    return rows[0] ?? null;
+  }
+  async findByIccid(tenantId: string, iccid: string) {
+    const { rows } = await this.pool.query(
+      `SELECT ${this.cols} FROM device WHERE tenant_id=$1 AND iccid=$2 AND ${this.live}`, [tenantId, iccid]);
     return rows[0] ?? null;
   }
   async list(tenantId: string, departmentIds?: string[]) {
@@ -128,7 +133,7 @@ export class PgDeviceRepository implements DeviceRepository {
   async update(tenantId: string, id: string, patch: Partial<Device>) {
     const sets: string[] = [];
     const vals: unknown[] = [];
-    for (const [k, col] of [['status', 'status'], ['vehicleId', 'vehicle_id'], ['model', 'model'], ['departmentId', 'department_id'], ['name', 'name'], ['assetType', 'asset_type']] as const) {
+    for (const [k, col] of [['status', 'status'], ['vehicleId', 'vehicle_id'], ['model', 'model'], ['departmentId', 'department_id'], ['name', 'name'], ['assetType', 'asset_type'], ['iccid', 'iccid'], ['msisdn', 'msisdn']] as const) {
       if (patch[k as keyof Device] !== undefined) { vals.push(patch[k as keyof Device]); sets.push(`${col}=$${vals.length}`); }
     }
     if (!sets.length) return this.findById(tenantId, id);

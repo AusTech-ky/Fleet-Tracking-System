@@ -261,7 +261,10 @@ export default function Dashboard() {
    * user's input intact — the error itself is surfaced as a toast (duplicate
    * IMEI, plan quota reached, insufficient role, …).
    */
-  async function addDevice(input: { imei: string; model: string; name: string | null; departmentId: string | null; assetType: AssetType }) {
+  async function addDevice(input: {
+    imei: string; model: string; name: string | null; departmentId: string | null;
+    assetType: AssetType; iccid: string | null; msisdn: string | null;
+  }) {
     const created = await api.createDevice(input);
     await queryClient.invalidateQueries({ queryKey: ['devices'] });
     setSelectedId(created.id);
@@ -405,6 +408,7 @@ export default function Dashboard() {
               following={followId === selectedDevice.id}
               onRename={(name) => renameDevice(selectedDevice.id, name)}
               onAssetType={(t) => setAssetType(selectedDevice.id, t)}
+              onDeviceChanged={() => { void queryClient.invalidateQueries({ queryKey: ['devices'] }); }}
               onCenter={() => setFocus({ deviceId: selectedDevice.id, nonce: Date.now() })}
               onToggleFollow={() => setFollowId((f) => (f === selectedDevice.id ? null : selectedDevice.id))}
               onClose={() => { setSelectedId(null); setFollowId(null); }}

@@ -78,6 +78,15 @@ export interface Device {
   /** asset category → map icon */
   assetType: AssetType;
   status: DeviceStatus;
+  /**
+   * The SIM/eSIM profile in this tracker. Carrier portals identify a SIM by
+   * ICCID and have no idea which device it ended up in, so without this the
+   * mapping lives in somebody's spreadsheet. Null = not recorded (never
+   * "no SIM" — every tracker needs one to reach us).
+   */
+  iccid: string | null;
+  /** The SIM's phone number, for SMS commands to the tracker. Null = unknown. */
+  msisdn: string | null;
   vehicleId: string | null;
   departmentId: string | null;
   createdAt: string;

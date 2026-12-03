@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Badge } from './ui';
 import { ReportingProfilePanel } from './ReportingProfilePanel';
 import { ImmobilizerPanel } from './ImmobilizerPanel';
+import { SimPanel } from './SimPanel';
 import { AssetTypePicker, AssetGlyph } from './AssetTypePicker';
 import { ASSET_LABEL, type AssetType } from '@/lib/asset-icons';
 import { relativeTime, isStale, formatCoords, compass } from '@/lib/format';
+import { formatIccid } from '@/lib/sim';
 import type { Device, Position } from '@/lib/types';
 
 const statusTone: Record<string, string> = {
@@ -18,7 +20,7 @@ const statusTone: Record<string, string> = {
  */
 export function DeviceDetail({
   device, position, groupName, following,
-  onRename, onAssetType, onCenter, onToggleFollow, onClose,
+  onRename, onAssetType, onDeviceChanged, onCenter, onToggleFollow, onClose,
 }: {
   device: Device;
   position: Position | undefined;
@@ -26,6 +28,7 @@ export function DeviceDetail({
   following: boolean;
   onRename: (name: string) => Promise<void>;
   onAssetType: (t: AssetType) => Promise<void>;
+  onDeviceChanged: () => void;
   onCenter: () => void;
   onToggleFollow: () => void;
   onClose: () => void;
@@ -33,6 +36,7 @@ export function DeviceDetail({
   const [editing, setEditing] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [immobOpen, setImmobOpen] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
   const [pickingIcon, setPickingIcon] = useState(false);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -136,8 +140,22 @@ export function DeviceDetail({
           </div>
         </>
       ) : (
-        <NoPositionYet connectedSince={device.connectedSince} />
+        <NoPositionYet device={device} onOpenSim={() => setSimOpen(true)} />
       )}
+
+      <button
+        onClick={() => setSimOpen(true)}
+        className="flex w-full items-center justify-between gap-2 border-t border-border px-3 py-2 text-left text-[11px] hover:bg-surface-2"
+      >
+        <span className="shrink-0 text-fg-subtle">SIM</span>
+        {device.iccid || device.msisdn ? (
+          <span className="min-w-0 truncate text-right font-mono text-fg-muted">
+            {device.msisdn ?? formatIccid(device.iccid!)}
+          </span>
+        ) : (
+          <span className="text-fg-subtle">not recorded · add</span>
+        )}
+      </button>
 
       <div className="flex gap-1.5 border-t border-border p-2">
         <button
@@ -177,6 +195,7 @@ export function DeviceDetail({
 
       <ReportingProfilePanel device={device} open={configOpen} onClose={() => setConfigOpen(false)} />
       <ImmobilizerPanel device={device} position={position} open={immobOpen} onClose={() => setImmobOpen(false)} />
+      <SimPanel device={device} open={simOpen} onClose={() => setSimOpen(false)} onSaved={onDeviceChanged} />
     </div>
   );
 }
@@ -198,7 +217,8 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
  * without a GPS fix — two completely different things to go and fix. Presence
  * from the ingestion tier lets us say which, so nobody has to read logs.
  */
-function NoPositionYet({ connectedSince }: { connectedSince?: string | null }) {
+function NoPositionYet({ device, onOpenSim }: { device: Device; onOpenSim: () => void }) {
+  const connectedSince = device.connectedSince;
   if (connectedSince) {
     return (
       <div className="px-3 py-3 text-center">
@@ -221,6 +241,17 @@ function NoPositionYet({ connectedSince }: { connectedSince?: string | null }) {
           The tracker has not reached the server. Check the SIM/APN, server address and port,
           then power-cycle it.
         </p>
+        {/* The SIM is the usual culprit, and checking it with the carrier needs
+            the ICCID — so offer it right where the problem is reported. */}
+        {device.msisdn || device.iccid ? (
+          <p className="mt-1.5 font-mono text-[11px] text-fg-muted">
+            SIM {device.msisdn ?? formatIccid(device.iccid!)}
+          </p>
+        ) : (
+          <button onClick={onOpenSim} className="mt-1.5 text-[11px] font-medium text-brand hover:underline">
+            Record this tracker&rsquo;s SIM
+          </button>
+        )}
       </div>
     );
   }

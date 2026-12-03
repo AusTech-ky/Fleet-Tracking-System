@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, HttpCode } from '@nestjs/common';
 import { CurrentUser, Roles, type AuthUser } from '../../common/auth';
 import { DevicesService } from './devices.service';
-import { CreateDeviceDto, UpdateDeviceStatusDto, AssignDepartmentDto, RenameDeviceDto, SetAssetTypeDto } from './dto';
+import { CreateDeviceDto, UpdateDeviceStatusDto, AssignDepartmentDto, RenameDeviceDto, SetAssetTypeDto, SetSimDto } from './dto';
 
 @Controller('devices')
 export class DevicesController {
@@ -10,7 +10,14 @@ export class DevicesController {
   @Post()
   @Roles('admin', 'operator')
   provision(@CurrentUser() user: AuthUser, @Body() dto: CreateDeviceDto) {
-    return this.devices.provision(user, dto.imei, dto.model, dto.departmentId, dto.name, dto.assetType);
+    return this.devices.provision(user, dto);
+  }
+
+  /** Record which SIM is in this tracker (ICCID / phone number). */
+  @Patch(':id/sim')
+  @Roles('admin', 'operator')
+  setSim(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: SetSimDto) {
+    return this.devices.setSim(user, id, dto);
   }
 
   @Patch(':id/asset-type')

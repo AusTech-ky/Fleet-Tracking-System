@@ -149,8 +149,11 @@ export const api = {
   renameDevice: (deviceId: string, name: string | null) =>
     request<Device>(`/devices/${deviceId}/name`, { method: 'PATCH', body: JSON.stringify({ name }) }),
 
-  createDevice: (body: { imei: string; model: string; name?: string | null; departmentId?: string | null; assetType?: AssetType }) =>
+  createDevice: (body: { imei: string; model: string; name?: string | null; departmentId?: string | null; assetType?: AssetType; iccid?: string | null; msisdn?: string | null }) =>
     request<Device>('/devices', { method: 'POST', body: JSON.stringify(body) }),
+  /** Record which SIM is in a tracker. Omit a field to leave it; send '' to clear it. */
+  setDeviceSim: (deviceId: string, body: { iccid?: string | null; msisdn?: string | null }) =>
+    request<Device>(`/devices/${deviceId}/sim`, { method: 'PATCH', body: JSON.stringify(body) }),
   setAssetType: (deviceId: string, assetType: AssetType) =>
     request<Device>(`/devices/${deviceId}/asset-type`, { method: 'PATCH', body: JSON.stringify({ assetType }) }),
   // --- immobilizer (starter/fuel cut) ---

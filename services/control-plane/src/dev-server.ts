@@ -71,7 +71,10 @@ async function bootstrap() {
   const fleet: Array<{ imei: string; lat: number; lon: number; heading: number; stopFor: number }> = [];
   for (let i = 0; i < START.length; i++) {
     const [imei, lon, lat] = START[i];
-    await devices.provision(adminUser, imei, 'FTC927', i % 2 === 0 ? north.id : south.id, NAMES[i]);
+    await devices.provision(adminUser, {
+      imei, model: 'FTC927', name: NAMES[i],
+      departmentId: i % 2 === 0 ? north.id : south.id,
+    });
     fleet.push({ imei, lat, lon, heading: Math.floor(rnd() * 360), stopFor: 0 });
   }
 

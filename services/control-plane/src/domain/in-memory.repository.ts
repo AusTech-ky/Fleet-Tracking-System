@@ -79,6 +79,12 @@ export class InMemoryDeviceRepository implements DeviceRepository {
     for (const d of this.byId.values()) if (d.imei === imei && this.isLive(d)) return d;
     return null;
   }
+  async findByIccid(tenantId: string, iccid: string) {
+    for (const d of this.byId.values()) {
+      if (d.tenantId === tenantId && d.iccid === iccid && this.isLive(d)) return d;
+    }
+    return null;
+  }
   async list(tenantId: string, departmentIds?: string[]) {
     const set = departmentIds ? new Set(departmentIds) : null;
     return [...this.byId.values()].filter(

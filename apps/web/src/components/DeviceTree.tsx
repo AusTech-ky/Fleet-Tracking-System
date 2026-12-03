@@ -12,6 +12,43 @@ export function displayName(d: Device): string {
   return d.name?.trim() || d.model;
 }
 
+/**
+ * A folder, drawn rather than typed.
+ *
+ * This was an emoji (📁 / 📂), which meant it could not be coloured, sized or
+ * aligned with anything — and rendered as a different picture on every OS,
+ * beside vehicle glyphs that are all SVG. Two tones give it the same slight
+ * depth the status pills have: the body in the inherited colour, the front
+ * panel lighter, so the shape still reads at 16px.
+ */
+function FolderGlyph({ open, size = 16 }: { open: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
+      {/*
+        Back of the folder including the tab, drawn translucent so the solid
+        front reads against it. It has to be THIS layer that is translucent:
+        the same colour at partial alpha over an opaque copy of itself
+        composites back to the same colour, and the shape disappears.
+      */}
+      <path
+        fill="currentColor"
+        opacity="0.45"
+        d="M3 6.75A2.25 2.25 0 0 1 5.25 4.5h3.19c.6 0 1.17.24 1.59.66l1.06 1.06c.14.15.33.23.53.23h7.13A2.25 2.25 0 0 1 21 8.7v9.05A2.25 2.25 0 0 1 18.75 20H5.25A2.25 2.25 0 0 1 3 17.75V6.75Z"
+      />
+      {/* Front panel, solid. Leans out of the folder when open, so the state
+          reads from the silhouette and not only from the chevron. */}
+      <path
+        fill="currentColor"
+        d={
+          open
+            ? 'M5.9 11.2h15.4a1.3 1.3 0 0 1 1.25 1.66l-1.55 5.3A2.25 2.25 0 0 1 18.74 20H5.25A2.25 2.25 0 0 1 3 17.75v-3.2c0-.2.03-.4.09-.6l.37-1.24a1.5 1.5 0 0 1 1.44-1.07Z'
+            : 'M3 11.2h18v6.55A2.25 2.25 0 0 1 18.75 20H5.25A2.25 2.25 0 0 1 3 17.75V11.2Z'
+        }
+      />
+    </svg>
+  );
+}
+
 /** Pseudo-group id for devices with no department. Never sent to the API as-is. */
 const UNGROUPED = '__ungrouped__';
 
@@ -454,7 +491,11 @@ export function DeviceTree({
               onZoomTo([...sel], !on);
             }}
             label={`Select all in ${n.name}`} />
-          <span className="shrink-0 text-fg-subtle">{open ? '📂' : '📁'}</span>
+          {/* Amber, not the brand colour: folders are furniture, and the sky
+              blue is spoken for by things you act on. */}
+          <span className="shrink-0 text-amber-500">
+            <FolderGlyph open={open} />
+          </span>
 
           {renaming === n.id ? (
             <input

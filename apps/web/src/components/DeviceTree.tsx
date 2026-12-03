@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input } from './ui';
 import { relativeTime } from '@/lib/format';
-import { motionState, motionHint, MOTION_BG, type MotionState } from '@/lib/motion';
+import { motionState, motionHint, MOTION_TEXT, type MotionState } from '@/lib/motion';
 import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { AssetGlyph } from './AssetTypePicker';
 import { ASSET_LABEL } from '@/lib/asset-icons';
@@ -45,11 +45,11 @@ interface TreeNode {
 }
 
 /** Sidebar dot: same classifier as the map marker, so the two never disagree. */
-function statusDot(d: Device, pos: Position | undefined, inactiveAfterSec: number): { cls: string; title: string } {
+function statusTone(d: Device, pos: Position | undefined, inactiveAfterSec: number): { cls: string; title: string } {
   // A plain helper, not a component: it is called once per device inside a
   // render loop, so the threshold is passed in rather than read from context.
   const state = motionState(d, pos, Date.now(), inactiveAfterSec);
-  return { cls: MOTION_BG[state], title: motionHint(state, pos, relativeTime) };
+  return { cls: MOTION_TEXT[state], title: motionHint(state, pos, relativeTime) };
 }
 
 /** Checkbox that can render the third, "some but not all" state. */
@@ -310,7 +310,7 @@ export function DeviceTree({
   // ---- rendering -----------------------------------------------------------
   const renderDevice = (d: Device, depth: number) => {
     const pos = positions[d.id];
-    const dot = statusDot(d, pos, inactiveAfterSec);
+    const tone = statusTone(d, pos, inactiveAfterSec);
     const active = d.id === selectedId;
     return (
       <div
@@ -351,8 +351,14 @@ export function DeviceTree({
             title="Double-click to rename"
             className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
           >
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot.cls}`} title={dot.title} />
-            <span className="shrink-0 text-fg-subtle" title={ASSET_LABEL[d.assetType ?? 'car']}><AssetGlyph type={d.assetType ?? 'car'} size={12} /></span>
+            {/* The glyph carries the motion state in its colour. A separate dot
+                beside it said the same thing twice and crowded the row. */}
+            <span
+              className={`shrink-0 ${tone.cls}`}
+              title={`${ASSET_LABEL[d.assetType ?? 'car']} — ${tone.title}`}
+            >
+              <AssetGlyph type={d.assetType ?? 'car'} size={20} />
+            </span>
             <span className={`truncate ${active ? 'font-medium' : ''}`}>{displayName(d)}</span>
             {pos && pos.speedKph > 0 && (
               <span className="ml-auto shrink-0 tabular-nums text-fg-subtle">{pos.speedKph}</span>
@@ -418,7 +424,7 @@ export function DeviceTree({
               className="min-w-0 flex-1 rounded border border-brand bg-surface px-1 py-0.5 text-base text-fg outline-none"
             />
           ) : (
-            <button onClick={() => toggleOpen(n.id)} className="min-w-0 flex-1 truncate py-1 text-left font-medium text-fg">
+            <button onClick={() => toggleOpen(n.id)} className="min-w-0 flex-1 truncate py-1 text-left font-normal text-fg">
               {n.name}
             </button>
           )}

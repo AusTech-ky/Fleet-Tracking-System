@@ -50,12 +50,16 @@ export const MOTION_HEX: Record<MotionState, string> = {
   inactive: '#111827', // gray-900 (black)
 };
 
-/** Tailwind background classes, for the sidebar. Same palette as MOTION_HEX. */
-export const MOTION_BG: Record<MotionState, string> = {
-  moving: 'bg-green-600',
-  stopped: 'bg-yellow-500',
-  parked: 'bg-red-600',
-  inactive: 'bg-gray-900 dark:bg-gray-300',
+/**
+ * Tailwind TEXT classes, for anything drawn with `currentColor` — the sidebar
+ * colours the asset glyph itself rather than showing a separate dot beside it.
+ * Same palette as MOTION_HEX, which the map markers use; keep the two in step.
+ */
+export const MOTION_TEXT: Record<MotionState, string> = {
+  moving: 'text-green-600',
+  stopped: 'text-yellow-500',
+  parked: 'text-red-600',
+  inactive: 'text-gray-900 dark:text-gray-300',
 };
 
 export const MOTION_LABEL: Record<MotionState, string> = {

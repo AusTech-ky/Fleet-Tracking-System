@@ -22,6 +22,12 @@ export default {
         lg: 'var(--shadow-lg)',
       },
       borderRadius: { xl: '0.75rem', '2xl': '1rem' },
+      fontFamily: {
+        // Geist, self-hosted via next/font. The fallbacks matter for the first
+        // paint and for anything the font file lacks.
+        sans: ['var(--font-geist-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-geist-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
     },
   },
   plugins: [],

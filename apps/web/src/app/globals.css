@@ -50,7 +50,7 @@
 html, body { height: 100%; }
 body {
   @apply bg-bg text-fg antialiased;
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  @apply font-sans;
   color-scheme: light;
 }
 :root[data-theme='dark'] body { color-scheme: dark; }
@@ -93,7 +93,7 @@ body {
   border-radius: 999px;
   background: #fff;
   color: #111827;
-  font: 500 12px/1.2 system-ui, sans-serif;
+  font: 500 12px/1.2 var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 .fleet-dot {
@@ -137,29 +137,22 @@ body {
 .fleet-vehicle[data-selected='true'] .fleet-dot { outline: 3px solid #0ea5e9; outline-offset: 2px; }
 
 /*
- * Optically centre text inside a pill or chip.
+ * No optical-centring nudge here, on purpose — and that is a property of the
+ * typeface, not an oversight.
  *
- * A line box reserves room for the font's full ascent, and system-ui's is far
- * taller than the letters actually use — so a box with symmetric padding ends
- * up with a visible gap above the text and almost none below. Lifting the text
- * by about 0.065em puts the cap-height-to-baseline block on the box's middle,
- * which is what the eye reads as centred.
+ * Pill text used to sit visibly high because a line box reserves room for the
+ * font's full ascent. With system-ui (Segoe UI on Windows) that ascent is far
+ * taller than the letters use, and the text needed lifting by ~0.04em to look
+ * centred. Geist is drawn with balanced vertical metrics: ascent 1.0em,
+ * descent 0.2917em, cap height 0.71875em, so the required nudge — (ascent -
+ * cap - descent) / 2 — works out to about -0.005em, i.e. nothing. Carrying the
+ * old correction over to it tilted the text the other way.
  *
- * Done as an offset rather than extra bottom padding for two reasons: padding
- * would overwrite whatever padding the element already had (a chip with its
- * own `py-0.5` would end up *less* padded, not more), and it would make every
- * pill slightly taller. This changes no layout at all.
- *
- * In em, so it tracks whatever size it is used at. Deliberately NOT done with
- * `text-box: trim-both` — that is the better mechanism, but it also shrinks the
- * box to the height of the letters, which would make these pills noticeably
- * shorter in the browsers that support it and not in the ones that don't.
- *
- * Put this on the TEXT, never on the element painting the pill: on the painter
- * it carries the background up with the letters and nothing moves relative to
- * anything. Where the painter is the only element, wrap the text in a span.
+ * If the body font is ever changed again, re-measure before trusting this:
+ * compute that expression from the new font's metrics at a large size (small
+ * sizes quantize to the half pixel and will mislead you), and only add a rule
+ * if it comes out worth more than about a third of a pixel at 14px.
  */
-.cap-center { position: relative; top: -0.04em; }
 
 /* Subtle scrollbars */
 * { scrollbar-width: thin; scrollbar-color: rgb(var(--border)) transparent; }

@@ -12,6 +12,12 @@
  * is `aria-hidden` and nothing is lost by not seeing it. What it buys is a
  * fixed point to scan for when the page is a column of similar-looking cards
  * on a phone.
+ *
+ * The heading takes the strongest foreground and the supporting text inside
+ * each card the weakest, so the eye lands on the section before it lands on
+ * any one row. It reads as a title rather than another faint label because of
+ * the contrast step, not because it is larger — it is the smallest text on
+ * the page. The icon stays a step back: a landmark, not a headline.
  */
 export function SectionHeading({ icon, children, as: Tag = 'h3', className = '' }: {
   icon: React.ReactNode;
@@ -20,8 +26,8 @@ export function SectionHeading({ icon, children, as: Tag = 'h3', className = '' 
   className?: string;
 }) {
   return (
-    <Tag className={`flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-fg-subtle ${className}`}>
-      <span className="shrink-0 text-fg-subtle">{icon}</span>
+    <Tag className={`flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-fg ${className}`}>
+      <span className="shrink-0 text-fg-muted">{icon}</span>
       {children}
     </Tag>
   );

@@ -154,12 +154,12 @@ export default function OverviewPage() {
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${alerts24h.total ? 'bg-danger/10 text-danger' : 'bg-surface-2 text-fg-muted'}`}>{alerts24h.total}</span>
             </div>
             {alertsQuery.isLoading ? <Skeleton rows={3} /> : alerts24h.byType.length === 0 ? (
-              <p className="text-sm text-fg-muted">No alerts in the last 24 hours.</p>
+              <p className="text-sm text-fg-subtle">No alerts in the last 24 hours.</p>
             ) : (
               <ul className="flex flex-col gap-2 text-sm">
                 {alerts24h.byType.map(([type, n]) => (
                   <li key={type} className="flex items-center justify-between">
-                    <span className="capitalize text-fg-muted">{type.replace(/_/g, ' ')}</span>
+                    <span className="capitalize text-fg-subtle">{type.replace(/_/g, ' ')}</span>
                     <span className="font-medium tabular-nums text-fg">{n}</span>
                   </li>
                 ))}
@@ -175,7 +175,7 @@ export default function OverviewPage() {
                 {assetCounts.map(([t, n]) => (
                   <li key={t} className="flex items-center gap-2">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-fg-muted"><AssetGlyph type={t} size={14} /></span>
-                    <span className="text-fg-muted">{ASSET_LABEL[t]}</span>
+                    <span className="text-fg-subtle">{ASSET_LABEL[t]}</span>
                     <span className="ml-auto font-medium tabular-nums text-fg">{n}</span>
                   </li>
                 ))}
@@ -194,7 +194,7 @@ export default function OverviewPage() {
             <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-fg-muted">{needsAttention.length}</span>
           </div>
           {loading ? <Skeleton rows={3} /> : needsAttention.length === 0 ? (
-            <p className="text-sm text-fg-muted">Every device is reporting. Nothing needs attention.</p>
+            <p className="text-sm text-fg-subtle">Every device is reporting. Nothing needs attention.</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border">
               {needsAttention.slice(0, 12).map(({ d, pos }) => (
@@ -202,7 +202,7 @@ export default function OverviewPage() {
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-fg-muted"><AssetGlyph type={d.assetType} size={13} /></span>
                   <Link href={`/tracking?device=${d.id}`} className="truncate font-medium text-fg hover:underline">{d.name?.trim() || d.model}</Link>
                   <span className="truncate font-mono text-xs text-fg-subtle">{d.imei}</span>
-                  <span className="ml-auto shrink-0 text-xs text-fg-muted">
+                  <span className="ml-auto shrink-0 text-xs text-fg-subtle">
                     {pos ? `last fix ${relativeTime(pos.ts)}` : 'never reported'}
                   </span>
                 </li>
@@ -247,7 +247,7 @@ function StatTile({ label, value, tint, sub, icon }: {
         {icon}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="truncate text-xs text-fg-muted">{label}</div>
+        <div className="truncate text-xs text-fg-subtle">{label}</div>
         <div className="text-2xl font-medium leading-tight tabular-nums text-fg">{value}</div>
         {sub && <div className="text-xs text-fg-subtle">{sub} of fleet</div>}
       </div>
@@ -258,7 +258,7 @@ function StatTile({ label, value, tint, sub, icon }: {
 function Metric({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div className="flex items-center justify-between">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-subtle">{label}</dt>
       <dd className={`text-lg font-medium tabular-nums ${accent ? 'text-danger' : 'text-fg'}`}>{value}</dd>
     </div>
   );

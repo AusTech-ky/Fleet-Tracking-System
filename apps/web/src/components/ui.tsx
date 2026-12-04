@@ -87,8 +87,47 @@ function EyeIcon({ off }: { off: boolean }) {
   );
 }
 
-export function Card({ className = '', ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`rounded-xl border border-border bg-surface shadow-sm ${className}`} {...props} />;
+/**
+ * The app's panel surface. Everything visual about it lives in the `.card`
+ * class in globals.css — radius, hairline, gradient, layered shadow — so that
+ * "what a card looks like" is one edit, not fourteen.
+ *
+ * `interactive` adds the hover lift, and is opt-in rather than automatic: a
+ * card that lifts under the cursor is promising that clicking it does
+ * something, and a card that merely contains a link is not that.
+ */
+export function Card({
+  className = '',
+  interactive = false,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
+  return (
+    <div
+      className={`card bg-surface ${interactive ? 'card-interactive' : ''} ${className}`}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A card's title row, ruled off from the body.
+ *
+ * It reaches past the card's padding to the edges, which it can only do if it
+ * knows that padding — hence `pad`, which must match the card's own. The
+ * default is `p-5`.
+ */
+export function CardHead({
+  className = '',
+  pad = '1.25rem',
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { pad?: string }) {
+  return (
+    <div
+      className={`card-head flex items-center justify-between gap-2 ${className}`}
+      style={{ ['--card-pad' as string]: pad }}
+      {...props}
+    />
+  );
 }
 
 /** Centered modal dialog. Closes on Escape or backdrop click. */

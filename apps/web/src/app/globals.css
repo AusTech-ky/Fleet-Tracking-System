@@ -25,6 +25,20 @@
   --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
   --shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.06);
   --shadow-lg: 0 10px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.08);
+
+  /* Card surface — see the note above `.card` for why these are not one shadow. */
+  --card-bg: linear-gradient(180deg, rgb(246 250 254) 0%, rgb(255 255 255) 60%);
+  --card-ring: 15 23 42;
+  --card-ring-a: 0.07;
+  --card-sheen: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --shadow-card:
+    0 1px 1px rgb(15 23 42 / 0.04),
+    0 4px 10px -3px rgb(15 23 42 / 0.05),
+    0 12px 24px -10px rgb(15 23 42 / 0.06);
+  --shadow-card-hover:
+    0 1px 1px rgb(15 23 42 / 0.05),
+    0 6px 14px -4px rgb(15 23 42 / 0.08),
+    0 20px 36px -14px rgb(15 23 42 / 0.10);
 }
 
 :root[data-theme='dark'] {
@@ -45,6 +59,21 @@
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
   --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
   --shadow-lg: 0 10px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.4);
+
+  /* On a dark surface a shadow barely reads, so the edge is carried by the
+     top highlight instead — the card looks lit from above rather than cut out. */
+  --card-bg: linear-gradient(180deg, rgb(22 33 54) 0%, rgb(17 24 39) 60%);
+  --card-ring: 255 255 255;
+  --card-ring-a: 0.08;
+  --card-sheen: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-card:
+    0 1px 1px rgb(0 0 0 / 0.35),
+    0 4px 10px -3px rgb(0 0 0 / 0.4),
+    0 14px 28px -12px rgb(0 0 0 / 0.5);
+  --shadow-card-hover:
+    0 1px 1px rgb(0 0 0 / 0.4),
+    0 8px 18px -4px rgb(0 0 0 / 0.5),
+    0 24px 40px -16px rgb(0 0 0 / 0.6);
 }
 
 /*
@@ -68,6 +97,63 @@
  * up darker than `--fg-muted` — so both moved, each away from the background.
  * Re-measure if any of these change; `scripts/contrast.mjs` does the sums.
  */
+
+@layer components {
+  /*
+   * The card surface, in one place.
+   *
+   * Three things, none of which a single `shadow-sm` can do:
+   *
+   *  - A LAYERED shadow. Real objects cast a tight contact shadow and a wide
+   *    ambient one; a single blur reads as a sticker. The three stops here are
+   *    contact, mid and ambient, each with a negative spread so the card is
+   *    lifted off the page rather than smeared across it.
+   *  - A HAIRLINE, not a grey line. The border is the ink colour at 7% rather
+   *    than slate-200, so it darkens whatever it sits on instead of drawing a
+   *    fixed grey that fights a tinted background.
+   *  - A SHEEN. One inset pixel of white along the top edge. On light it is
+   *    nearly invisible and only crisps the corner; on dark it is the whole
+   *    effect, because a black shadow on a near-black page has nothing to show.
+   *
+   * The vertical wash is the brand hue at the top, fading out by 60% of the
+   * height. It is a couple of percent of lightness — below the threshold of
+   * "a gradient" and above the threshold of "flat", which is the point. The
+   * blue is the logo's, so a stack of cards reads as one family rather than as
+   * grey boxes that happen to share a radius.
+   */
+  .card {
+    border-radius: 0.875rem;
+    border: 1px solid rgb(var(--card-ring) / var(--card-ring-a));
+    background-image: var(--card-bg);
+    box-shadow: var(--shadow-card), var(--card-sheen);
+  }
+
+  /* Opt-in: for a card that is a link or a button. The lift is 1px — enough to
+     register as a response, small enough not to reflow the eye. */
+  .card-interactive {
+    transition: box-shadow 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+  }
+  .card-interactive:hover {
+    box-shadow: var(--shadow-card-hover), var(--card-sheen);
+    transform: translateY(-1px);
+  }
+  .card-interactive:active { transform: translateY(0); }
+  @media (prefers-reduced-motion: reduce) {
+    .card-interactive, .card-interactive:hover { transform: none; transition: box-shadow 0.18s ease; }
+  }
+
+  /*
+   * A card's header, divided from its body by a rule that runs the full width.
+   * The negative margin is what makes it read as a panel header rather than a
+   * line drawn inside the padding — a rule that stops short of the edge looks
+   * like a mistake.
+   */
+  .card-head {
+    margin: calc(var(--card-pad, 1.25rem) * -1) calc(var(--card-pad, 1.25rem) * -1) var(--card-pad, 1.25rem);
+    padding: calc(var(--card-pad, 1.25rem) * 0.7) var(--card-pad, 1.25rem);
+    border-bottom: 1px solid rgb(var(--border) / 0.7);
+  }
+}
 
 html, body { height: 100%; }
 body {

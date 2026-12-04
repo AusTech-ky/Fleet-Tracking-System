@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Card } from '@/components/ui';
+import { Card, CardHead } from '@/components/ui';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AssetGlyph } from '@/components/AssetTypePicker';
 import { ASSET_LABEL, type AssetType } from '@/lib/asset-icons';
@@ -118,10 +118,11 @@ export default function OverviewPage() {
         <section>
           <SectionHeading as="h2" icon={<IconPulse />} className="mb-2">Fleet status — now</SectionHeading>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <StatTile label="Total devices" value={total} icon={<IconFleet />} />
+            <StatTile label="Devices" value={total} icon={<IconFleet />} />
             {(['moving', 'stopped', 'parked', 'inactive'] as const).map((s) => (
-              <Link key={s} href={`/tracking?status=${s}`} className="block">
+              <Link key={s} href={`/tracking?status=${s}`} className="block rounded-[0.875rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
                 <StatTile
+                  clickable
                   label={MOTION_LABEL[s]}
                   value={statusCounts[s]}
                   tint={MOTION_HEX[s]}
@@ -135,10 +136,12 @@ export default function OverviewPage() {
 
         <div className="grid gap-4 lg:grid-cols-3">
           {/* Activity, last 7 days */}
-          <Card className="p-4">
-            <SectionHeading icon={<IconTrend />} className="mb-3">Activity · last 7 days</SectionHeading>
+          <Card className="p-5">
+            <CardHead>
+              <SectionHeading icon={<IconTrend />}>Activity · last 7 days</SectionHeading>
+            </CardHead>
             {fleetQuery.isLoading ? <Skeleton rows={3} /> : (
-              <dl className="flex flex-col gap-3">
+              <dl className="flex flex-col divide-y divide-border/60">
                 <Metric label="Distance travelled" value={`${fleet?.totalDistanceKm ?? 0} km`} />
                 <Metric label="Trips" value={String(totalTrips)} />
                 <Metric label="Overspeed events" value={String(fleet?.totalOverspeed ?? 0)} accent={(fleet?.totalOverspeed ?? 0) > 0} />
@@ -148,17 +151,17 @@ export default function OverviewPage() {
           </Card>
 
           {/* Alerts, last 24h */}
-          <Card className="p-4">
-            <div className="mb-3 flex items-center justify-between">
+          <Card className="p-5">
+            <CardHead>
               <SectionHeading icon={<IconBell />}>Alerts · last 24h</SectionHeading>
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${alerts24h.total ? 'bg-danger/10 text-danger' : 'bg-surface-2 text-fg-muted'}`}>{alerts24h.total}</span>
-            </div>
+              <Pill tone={alerts24h.total ? 'danger' : 'neutral'}>{alerts24h.total}</Pill>
+            </CardHead>
             {alertsQuery.isLoading ? <Skeleton rows={3} /> : alerts24h.byType.length === 0 ? (
               <p className="text-sm text-fg-subtle">No alerts in the last 24 hours.</p>
             ) : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col divide-y divide-border/60 text-sm">
                 {alerts24h.byType.map(([type, n]) => (
-                  <li key={type} className="flex items-center justify-between">
+                  <li key={type} className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
                     <span className="capitalize text-fg-subtle">{type.replace(/_/g, ' ')}</span>
                     <span className="font-medium tabular-nums text-fg">{n}</span>
                   </li>
@@ -168,19 +171,21 @@ export default function OverviewPage() {
           </Card>
 
           {/* Fleet composition by asset type */}
-          <Card className="p-4">
-            <SectionHeading icon={<IconPie />} className="mb-3">Fleet composition</SectionHeading>
+          <Card className="p-5">
+            <CardHead>
+              <SectionHeading icon={<IconPie />}>Fleet composition</SectionHeading>
+            </CardHead>
             {loading ? <Skeleton rows={3} /> : (
-              <ul className="flex flex-col gap-2 text-sm">
+              <ul className="flex flex-col divide-y divide-border/60 text-sm">
                 {assetCounts.map(([t, n]) => (
-                  <li key={t} className="flex items-center gap-2">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-fg-muted"><AssetGlyph type={t} size={14} /></span>
+                  <li key={t} className="flex items-center gap-2.5 py-2 first:pt-0">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand/10 text-brand ring-1 ring-inset ring-brand/15"><AssetGlyph type={t} size={14} /></span>
                     <span className="text-fg-subtle">{ASSET_LABEL[t]}</span>
                     <span className="ml-auto font-medium tabular-nums text-fg">{n}</span>
                   </li>
                 ))}
-                <li className="mt-1 flex items-center justify-between border-t border-border pt-2 text-xs text-fg-subtle">
-                  <span>Groups</span><span>{departmentsQuery.data?.length ?? 0}</span>
+                <li className="flex items-center justify-between pt-2 text-xs text-fg-subtle">
+                  <span>Groups</span><span className="tabular-nums">{departmentsQuery.data?.length ?? 0}</span>
                 </li>
               </ul>
             )}
@@ -188,18 +193,18 @@ export default function OverviewPage() {
         </div>
 
         {/* Needs attention */}
-        <Card className="p-4">
-          <div className="mb-3 flex items-center justify-between">
+        <Card className="p-5">
+          <CardHead>
             <SectionHeading icon={<IconWarning />}>Needs attention · inactive devices</SectionHeading>
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-fg-muted">{needsAttention.length}</span>
-          </div>
+            <Pill tone="neutral">{needsAttention.length}</Pill>
+          </CardHead>
           {loading ? <Skeleton rows={3} /> : needsAttention.length === 0 ? (
             <p className="text-sm text-fg-subtle">Every device is reporting. Nothing needs attention.</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border">
+            <ul className="flex flex-col divide-y divide-border/60">
               {needsAttention.slice(0, 12).map(({ d, pos }) => (
-                <li key={d.id} className="flex items-center gap-3 py-2 text-sm">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-fg-muted"><AssetGlyph type={d.assetType} size={13} /></span>
+                <li key={d.id} className="flex items-center gap-3 py-2.5 first:pt-0 text-sm">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand/10 text-brand ring-1 ring-inset ring-brand/15"><AssetGlyph type={d.assetType} size={13} /></span>
                   <Link href={`/tracking?device=${d.id}`} className="truncate font-medium text-fg hover:underline">{d.name?.trim() || d.model}</Link>
                   <span className="truncate font-mono text-xs text-fg-subtle">{d.imei}</span>
                   <span className="ml-auto shrink-0 text-xs text-fg-subtle">
@@ -229,27 +234,32 @@ export default function OverviewPage() {
  * tell apart. The glyph says it outright; `tint` keeps the colour as a second,
  * redundant channel rather than the only one.
  */
-function StatTile({ label, value, tint, sub, icon }: {
-  label: string; value: number; tint?: string; sub?: string; icon?: React.ReactNode;
+function StatTile({ label, value, tint, sub, icon, clickable }: {
+  label: string; value: number; tint?: string; sub?: string; icon?: React.ReactNode; clickable?: boolean;
 }) {
   return (
-    <Card className="flex items-center gap-3 p-4 transition-colors hover:border-brand/40">
+    <Card
+      interactive={clickable}
+      className={`flex h-full items-center gap-3.5 p-4 ${clickable ? 'hover:border-brand/40' : ''}`}
+    >
       <span
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${
-          tint ? '' : 'bg-surface-2 text-fg-muted'
+        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ring-1 ring-inset ${
+          tint ? '' : 'bg-brand/10 text-brand ring-brand/20'
         }`}
-        // 18% of the state colour behind it, so the badge reads as that state
-        // without shouting over the figure, in either theme. A tile with no
-        // state of its own falls back to the neutral surface, so every badge
-        // is still the same object.
-        style={tint ? { color: tint, background: `${tint}2e` } : undefined}
+        // The state colour at 17% behind the glyph and 35% as a hairline ring.
+        // The ring is what makes the slate-grey "inactive" badge visible on a
+        // dark surface at all — a 17% grey wash on near-black is nothing, and
+        // without it that one tile looked like it had lost its badge. A tile
+        // with no state of its own takes the brand tint instead, so every
+        // badge is still the same object.
+        style={tint ? { color: tint, background: `${tint}2b`, '--tw-ring-color': `${tint}59` } as React.CSSProperties : undefined}
       >
         {icon}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="truncate text-xs text-fg-subtle">{label}</div>
-        <div className="text-2xl font-medium leading-tight tabular-nums text-fg">{value}</div>
-        {sub && <div className="text-xs text-fg-subtle">{sub} of fleet</div>}
+        <div className="truncate text-[11px] font-medium uppercase tracking-wide text-fg-subtle">{label}</div>
+        <div className="text-[1.6rem] font-medium leading-none tracking-tight tabular-nums text-fg">{value}</div>
+        {sub && <div className="mt-0.5 text-xs text-fg-subtle">{sub} of fleet</div>}
       </div>
     </Card>
   );
@@ -257,10 +267,29 @@ function StatTile({ label, value, tint, sub, icon }: {
 
 function Metric({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
       <dt className="text-sm text-fg-subtle">{label}</dt>
-      <dd className={`text-lg font-medium tabular-nums ${accent ? 'text-danger' : 'text-fg'}`}>{value}</dd>
+      <dd className={`text-lg font-medium leading-tight tracking-tight tabular-nums ${accent ? 'text-danger' : 'text-fg'}`}>{value}</dd>
     </div>
+  );
+}
+
+/**
+ * The count that sits in a card's header.
+ *
+ * `ring-inset` rather than a border: the ring is drawn inside the box, so a
+ * pill with a ring is exactly as tall as one without, and a row of them does
+ * not shift by a pixel when one gains a tone.
+ */
+function Pill({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: 'neutral' | 'danger' }) {
+  const tones = {
+    neutral: 'bg-surface-2 text-fg-muted ring-border/70',
+    danger: 'bg-danger/10 text-danger ring-danger/20',
+  } as const;
+  return (
+    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ring-1 ring-inset ${tones[tone]}`}>
+      {children}
+    </span>
   );
 }
 

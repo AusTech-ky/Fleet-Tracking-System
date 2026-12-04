@@ -27,7 +27,7 @@ export function SectionHeading({ icon, children, as: Tag = 'h3', className = '' 
 }) {
   return (
     <Tag className={`flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-fg ${className}`}>
-      <span className="shrink-0 text-fg-muted">{icon}</span>
+      <span className="shrink-0 text-brand">{icon}</span>
       {children}
     </Tag>
   );

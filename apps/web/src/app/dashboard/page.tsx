@@ -15,6 +15,7 @@ import { relativeTime } from '@/lib/format';
 import type { Position } from '@/lib/types';
 import { BrandLockup } from '@/components/BrandMark';
 import { IconFleet, MotionIcon } from '@/components/motion-icons';
+import { SectionHeading, IconPulse, IconTrend, IconBell, IconPie, IconWarning } from '@/components/SectionHeading';
 import { ProfileMenu } from '@/components/ProfileMenu';
 import { BottomNav, BottomNavSpacer } from '@/components/BottomNav';
 
@@ -115,7 +116,7 @@ export default function OverviewPage() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4">
         {/* Live status — the four states, clickable through to the filtered map */}
         <section>
-          <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-subtle">Fleet status — now</h2>
+          <SectionHeading as="h2" icon={<IconPulse />} className="mb-2">Fleet status — now</SectionHeading>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <StatTile label="Total devices" value={total} icon={<IconFleet />} />
             {(['moving', 'stopped', 'parked', 'inactive'] as const).map((s) => (
@@ -135,7 +136,7 @@ export default function OverviewPage() {
         <div className="grid gap-4 lg:grid-cols-3">
           {/* Activity, last 7 days */}
           <Card className="p-4">
-            <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-fg-subtle">Activity · last 7 days</h3>
+            <SectionHeading icon={<IconTrend />} className="mb-3">Activity · last 7 days</SectionHeading>
             {fleetQuery.isLoading ? <Skeleton rows={3} /> : (
               <dl className="flex flex-col gap-3">
                 <Metric label="Distance travelled" value={`${fleet?.totalDistanceKm ?? 0} km`} />
@@ -149,7 +150,7 @@ export default function OverviewPage() {
           {/* Alerts, last 24h */}
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-fg-subtle">Alerts · last 24h</h3>
+              <SectionHeading icon={<IconBell />}>Alerts · last 24h</SectionHeading>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${alerts24h.total ? 'bg-danger/10 text-danger' : 'bg-surface-2 text-fg-muted'}`}>{alerts24h.total}</span>
             </div>
             {alertsQuery.isLoading ? <Skeleton rows={3} /> : alerts24h.byType.length === 0 ? (
@@ -168,7 +169,7 @@ export default function OverviewPage() {
 
           {/* Fleet composition by asset type */}
           <Card className="p-4">
-            <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-fg-subtle">Fleet composition</h3>
+            <SectionHeading icon={<IconPie />} className="mb-3">Fleet composition</SectionHeading>
             {loading ? <Skeleton rows={3} /> : (
               <ul className="flex flex-col gap-2 text-sm">
                 {assetCounts.map(([t, n]) => (
@@ -189,7 +190,7 @@ export default function OverviewPage() {
         {/* Needs attention */}
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-xs font-medium uppercase tracking-wide text-fg-subtle">Needs attention · inactive devices</h3>
+            <SectionHeading icon={<IconWarning />}>Needs attention · inactive devices</SectionHeading>
             <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-fg-muted">{needsAttention.length}</span>
           </div>
           {loading ? <Skeleton rows={3} /> : needsAttention.length === 0 ? (

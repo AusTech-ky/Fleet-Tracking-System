@@ -56,7 +56,17 @@ export function BrandLockup({ crumb, size = 28 }: { crumb?: string; size?: numbe
   return (
     <div className="flex min-w-0 items-center gap-2">
       <BrandMark size={size} />
-      <span className="whitespace-nowrap font-medium tracking-tight">Swift Tracker</span>
+      {/*
+        * 450, not 500: Geist is a variable font, so the weight axis is
+        * continuous and the wordmark can sit half a step below the UI's
+        * medium rather than jumping to regular, which left it looking thin
+        * against the mark beside it.
+        *
+        * `text-fg/85` rather than a new token — the wordmark is the one place
+        * that wants a softened ink, and at 85% it tracks whatever `--fg` is in
+        * either theme instead of pinning a grey that only works in light.
+        */}
+      <span className="whitespace-nowrap font-[450] tracking-tight text-fg/85">Swift Tracker</span>
       {crumb && <span className="hidden whitespace-nowrap text-fg-muted sm:inline">/ {crumb}</span>}
     </div>
   );

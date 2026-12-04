@@ -15,7 +15,7 @@ import { relativeTime } from '@/lib/format';
 import type { Position } from '@/lib/types';
 import { BrandLockup } from '@/components/BrandMark';
 import { IconFleet, MotionIcon } from '@/components/motion-icons';
-import { SectionHeading, IconPulse, IconTrend, IconBell, IconPie, IconWarning } from '@/components/SectionHeading';
+import { SectionHeading, IconTrend, IconBell, IconPie, IconWarning } from '@/components/SectionHeading';
 import { ProfileMenu } from '@/components/ProfileMenu';
 import { BottomNav, BottomNavSpacer } from '@/components/BottomNav';
 
@@ -114,9 +114,15 @@ export default function OverviewPage() {
       </header>
 
       <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4">
-        {/* Live status — the four states, clickable through to the filtered map */}
-        <section>
-          <SectionHeading as="h2" icon={<IconPulse />} className="mb-2">Fleet status — now</SectionHeading>
+        {/*
+          * Live status — the four states, clickable through to the filtered map.
+          *
+          * No visible heading: the tiles are the first thing on the page and
+          * each one names itself, so a line reading "Fleet status — now" above
+          * them was labelling what the reader had already read. The label stays
+          * for assistive tech, which does not get the layout as a cue.
+          */}
+        <section aria-label="Fleet status, now">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <StatTile label="Devices" value={total} icon={<IconFleet />} />
             {(['moving', 'stopped', 'parked', 'inactive'] as const).map((s) => (
@@ -138,7 +144,7 @@ export default function OverviewPage() {
           {/* Activity, last 7 days */}
           <Card className="p-5">
             <CardHead>
-              <SectionHeading icon={<IconTrend />}>Activity · last 7 days</SectionHeading>
+              <SectionHeading as="h2" icon={<IconTrend />}>Activity · last 7 days</SectionHeading>
             </CardHead>
             {fleetQuery.isLoading ? <Skeleton rows={3} /> : (
               <dl className="flex flex-col divide-y divide-border/60">
@@ -153,7 +159,7 @@ export default function OverviewPage() {
           {/* Alerts, last 24h */}
           <Card className="p-5">
             <CardHead>
-              <SectionHeading icon={<IconBell />}>Alerts · last 24h</SectionHeading>
+              <SectionHeading as="h2" icon={<IconBell />}>Alerts · last 24h</SectionHeading>
               <Pill tone={alerts24h.total ? 'danger' : 'neutral'}>{alerts24h.total}</Pill>
             </CardHead>
             {alertsQuery.isLoading ? <Skeleton rows={3} /> : alerts24h.byType.length === 0 ? (
@@ -173,7 +179,7 @@ export default function OverviewPage() {
           {/* Fleet composition by asset type */}
           <Card className="p-5">
             <CardHead>
-              <SectionHeading icon={<IconPie />}>Fleet composition</SectionHeading>
+              <SectionHeading as="h2" icon={<IconPie />}>Fleet composition</SectionHeading>
             </CardHead>
             {loading ? <Skeleton rows={3} /> : (
               <ul className="flex flex-col divide-y divide-border/60 text-sm">
@@ -195,7 +201,7 @@ export default function OverviewPage() {
         {/* Needs attention */}
         <Card className="p-5">
           <CardHead>
-            <SectionHeading icon={<IconWarning />}>Needs attention · inactive devices</SectionHeading>
+            <SectionHeading as="h2" icon={<IconWarning />}>Needs attention · inactive devices</SectionHeading>
             <Pill tone="neutral">{needsAttention.length}</Pill>
           </CardHead>
           {loading ? <Skeleton rows={3} /> : needsAttention.length === 0 ? (

@@ -45,10 +45,6 @@ function Glyph({ size = 14, children }: { size?: number; children: React.ReactNo
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden {...stroke}>{children}</svg>;
 }
 
-/** Live snapshot — a pulse, for "now". */
-export const IconPulse = ({ size }: { size?: number }) => (
-  <Glyph size={size}><path d="M2.5 12h4l2.5-6 4.5 12 2.5-6h5.5" /></Glyph>
-);
 /** A span of days — a trend line over axes. */
 export const IconTrend = ({ size }: { size?: number }) => (
   <Glyph size={size}><path d="M3.5 3.5v17h17" /><path d="M7 16l4-5 3.5 3L21 7" /></Glyph>

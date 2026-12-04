@@ -8,6 +8,8 @@ import { useAuth } from '@/lib/auth';
 import { Button, Card } from '@/components/ui';
 import type { ExportFormat, ReportType } from '@/lib/types';
 import { BrandLockup } from '@/components/BrandMark';
+import { ProfileMenu } from '@/components/ProfileMenu';
+import { BottomNav, BottomNavSpacer } from '@/components/BottomNav';
 
 const TYPES: { id: ReportType; label: string; perDevice: boolean }[] = [
   { id: 'summary', label: 'Device summary', perDevice: true },
@@ -76,9 +78,10 @@ export default function ReportsPage() {
     <main className="mx-auto flex h-full max-w-5xl flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
         <BrandLockup crumb="Reports" size={20} />
-        <Link href="/dashboard" className="shrink-0 whitespace-nowrap text-sm text-fg-muted hover:text-fg">
-          ← Back to map
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href="/dashboard" className="hidden whitespace-nowrap text-sm text-fg-muted hover:text-fg md:block">← Dashboard</Link>
+          <ProfileMenu size={28} />
+        </div>
       </header>
 
       <Card className="flex flex-wrap items-end gap-3 p-4">
@@ -170,6 +173,8 @@ export default function ReportsPage() {
           </div>
         </Card>
       )}
+      <BottomNavSpacer />
+      <BottomNav active="reports" />
     </main>
   );
 }

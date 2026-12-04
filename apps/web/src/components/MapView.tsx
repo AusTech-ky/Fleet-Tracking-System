@@ -645,7 +645,12 @@ function MapToolbar({
   const btn = 'grid h-9 w-9 place-items-center text-fg transition-colors hover:bg-surface-2 disabled:opacity-40 disabled:hover:bg-transparent';
 
   return (
-    <div ref={box} className="absolute bottom-8 left-2 z-10">
+    <div
+      // Lifted clear of the phone's bottom navigation bar; back to its usual
+      // place from `md` up, where there is no bar.
+      ref={box}
+      className="absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] left-2 z-10 md:bottom-8"
+    >
       {/* Upward context menu */}
       {layersOpen && (
         <div

@@ -10,6 +10,8 @@ import { Button, Card, Input, PasswordInput, Badge } from '@/components/ui';
 import { splitDuration, toSeconds, formatDuration, type DurationUnit } from '@/lib/duration';
 import type { Role, Department } from '@/lib/types';
 import { BrandLockup } from '@/components/BrandMark';
+import { ProfileMenu } from '@/components/ProfileMenu';
+import { BottomNav, BottomNavSpacer } from '@/components/BottomNav';
 
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -44,7 +46,10 @@ export default function SettingsPage() {
     <main className="mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto p-4">
       <header className="flex items-center justify-between">
         <BrandLockup crumb="Settings" size={20} />
-        <Link href="/dashboard" className="shrink-0 whitespace-nowrap text-sm text-fg-muted hover:text-fg">← Back to map</Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href="/dashboard" className="hidden whitespace-nowrap text-sm text-fg-muted hover:text-fg md:block">← Dashboard</Link>
+          <ProfileMenu size={28} />
+        </div>
       </header>
 
       <BillingSection qc={qc} />
@@ -53,6 +58,8 @@ export default function SettingsPage() {
       <SecuritySection />
       <DepartmentsSection qc={qc} />
       <TeamSection qc={qc} />
+      <BottomNavSpacer />
+      <BottomNav active="none" />
     </main>
   );
 }

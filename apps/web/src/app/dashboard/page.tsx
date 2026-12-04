@@ -269,7 +269,7 @@ function Metric({ label, value, accent }: { label: string; value: string; accent
   return (
     <div className="flex items-center justify-between py-2 first:pt-0 last:pb-0">
       <dt className="text-sm text-fg-subtle">{label}</dt>
-      <dd className={`text-lg font-medium leading-tight tracking-tight tabular-nums ${accent ? 'text-danger' : 'text-fg'}`}>{value}</dd>
+      <dd className={`text-base font-medium leading-tight tracking-tight tabular-nums ${accent ? 'text-danger' : 'text-fg'}`}>{value}</dd>
     </div>
   );
 }

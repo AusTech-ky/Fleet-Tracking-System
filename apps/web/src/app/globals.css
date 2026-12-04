@@ -13,8 +13,8 @@
   --surface-2: 241 245 249;   /* slate-100 */
   --border: 226 232 240;      /* slate-200 */
   --fg: 15 23 42;             /* slate-900 */
-  --fg-muted: 100 116 139;    /* slate-500 */
-  --fg-subtle: 148 163 184;   /* slate-400 */
+  --fg-muted: 71 85 105;      /* slate-600 */
+  --fg-subtle: 92 107 127;    /* between slate-500 and -600 */
   --brand: 2 132 199;         /* sky-600   */
   --brand-fg: 255 255 255;
   --brand-weak: 224 242 254;  /* sky-100   */
@@ -33,8 +33,8 @@
   --surface-2: 30 41 59;      /* slate-800 */
   --border: 39 51 71;
   --fg: 226 232 240;          /* slate-200 */
-  --fg-muted: 148 163 184;    /* slate-400 */
-  --fg-subtle: 100 116 139;   /* slate-500 */
+  --fg-muted: 163 174 192;    /* between slate-400 and -300 */
+  --fg-subtle: 137 149 168;   /* between slate-400 and -500 */
   --brand: 56 189 248;        /* sky-400   */
   --brand-fg: 3 18 31;
   --brand-weak: 12 74 110;    /* sky-900   */
@@ -46,6 +46,28 @@
   --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
   --shadow-lg: 0 10px 25px -5px rgb(0 0 0 / 0.5), 0 8px 10px -6px rgb(0 0 0 / 0.4);
 }
+
+/*
+ * Why the two muted foregrounds are not plain Tailwind slate steps.
+ *
+ * The ramp used to be slate-500 / slate-400 in light. Measured against the
+ * surface they actually sit on, those were about 4.2:1 and 2.3:1 — both under
+ * the 4.5:1 WCAG AA asks of body text, and `--fg-subtle` badly so. These are
+ * not decorative greys: they carry the labels that name every figure on the
+ * dashboard and most of the secondary text in the app.
+ *
+ * The binding case is `--surface-2` (slate-100 in light, slate-800 in dark),
+ * not the page background — text on a tinted chip or an alternating row has
+ * less to work with than the same text on white, so the numbers below are
+ * computed against that and clear 4.5:1 everywhere else by construction.
+ *
+ *   light   fg 16.30:1   fg-muted 6.92:1   fg-subtle 4.96:1   (on slate-100)
+ *   dark    fg 11.87:1   fg-muted 6.53:1   fg-subtle 4.83:1   (on slate-800)
+ *
+ * Fixing only `--fg-subtle` would have inverted the ramp — it would have ended
+ * up darker than `--fg-muted` — so both moved, each away from the background.
+ * Re-measure if any of these change; `scripts/contrast.mjs` does the sums.
+ */
 
 html, body { height: 100%; }
 body {

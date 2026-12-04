@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
+    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
+    "contrast": "node scripts/contrast.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.62.7",

@@ -34,6 +34,63 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
 );
 
 /**
+ * A <select> that matches Input exactly.
+ *
+ * The settings forms had three selects with three different sets of utility
+ * classes — `px-2` against the Input's `px-3`, `rounded-md` against its
+ * `rounded-lg` — so a row of a text field next to a dropdown had two heights
+ * and two corner radii. Shared classes, one shape.
+ *
+ * `appearance-none` plus a drawn chevron, because the native arrow is sized
+ * and spaced by the platform and will not line up with anything.
+ */
+export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
+  function Select({ className = '', children, ...props }, ref) {
+    return (
+      // `className` sizes the WRAPPER, not the <select>. The chevron is
+      // positioned against this box, so a width on the select alone would
+      // leave the arrow floating past its right edge — and the select,
+      // narrower than its wrapper, would clip its own text under the padding
+      // reserved for an arrow that is no longer there.
+      <div className={`relative ${className}`}>
+        <select
+          ref={ref}
+          className="w-full appearance-none rounded-lg border border-border bg-surface py-2 pl-3 pr-8 text-sm text-fg outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/30"
+          {...props}
+        >
+          {children}
+        </select>
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden
+          className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-subtle"
+          fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
+    );
+  },
+);
+
+/**
+ * A labelled form control.
+ *
+ * The forms it replaces used placeholders as labels, which disappear the
+ * moment anyone types — so a half-filled form stops saying what its fields
+ * are, and a screen reader never had the label at all. `<label>` wrapping the
+ * control means no `htmlFor`/`id` pair to keep in sync.
+ */
+export function Field({ label, hint, children, className = '' }: {
+  label: string; hint?: string; children: React.ReactNode; className?: string;
+}) {
+  return (
+    <label className={`flex min-w-0 flex-col gap-1 ${className}`}>
+      <span className="text-xs font-medium text-fg-muted">{label}</span>
+      {children}
+      {hint && <span className="text-[11px] text-fg-subtle">{hint}</span>}
+    </label>
+  );
+}
+
+/**
  * A password field with a show/hide toggle.
  *
  * Masking defends against someone reading over your shoulder, which is not

@@ -68,5 +68,10 @@ export function BottomNav({ active, alertCount }: {
  * The map page does not use it — the map is meant to run under the bar.
  */
 export function BottomNavSpacer() {
-  return <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" />;
+  // `shrink-0` is load-bearing. Settings lays its page out as a flex column
+  // with a definite height and `overflow-y-auto`; flex-shrink still applies
+  // when a flex container scrolls, and an empty div's automatic minimum is
+  // zero — so without this the spacer collapsed and the last control on the
+  // page sat underneath the bottom bar.
+  return <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 md:hidden" />;
 }

@@ -6,10 +6,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useAction } from '@/components/Toast';
-import { Button, Card, Input, PasswordInput, Badge } from '@/components/ui';
+import { Button, Card, Input, PasswordInput, Badge, Select, Field } from '@/components/ui';
+import {
+  PanelHeading, IconPlan, IconPulse, IconBell, IconShield, IconOrg, IconTeam,
+} from '@/components/SectionHeading';
 import { splitDuration, toSeconds, formatDuration, type DurationUnit } from '@/lib/duration';
 import type { Role, Department } from '@/lib/types';
 import { BrandLockup } from '@/components/BrandMark';
+import { RoleBadge } from '@/components/RoleBadge';
 import { ProfileMenu } from '@/components/ProfileMenu';
 import { BottomNav, BottomNavSpacer } from '@/components/BottomNav';
 
@@ -80,7 +84,7 @@ function BillingSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
 
   return (
     <Card className="p-4">
-      <h2 className="mb-1 font-semibold">Plan &amp; usage</h2>
+      <PanelHeading icon={<IconPlan size={16} />} className="mb-1">Plan &amp; usage</PanelHeading>
       <p className="mb-3 text-xs text-fg-muted">Current plan: <span className="text-fg">{data.plan.name}</span></p>
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
         {(['devices', 'users'] as const).map((res) => (
@@ -134,7 +138,7 @@ function DepartmentsSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
   const ordered = orderByTree(depts ?? []);
   return (
     <Card className="p-4">
-      <h2 className="mb-1 font-semibold">Departments</h2>
+      <PanelHeading icon={<IconOrg size={16} />} className="mb-1">Departments</PanelHeading>
       <p className="mb-3 text-xs text-fg-muted">Sub-orgs for scoping access. Users assigned to a department see only its subtree.</p>
       <div className="mb-4 overflow-hidden rounded-md border border-border">
         {ordered.length === 0 && <p className="px-3 py-3 text-sm text-fg-muted">No departments yet.</p>}
@@ -147,15 +151,23 @@ function DepartmentsSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <Input className="max-w-52" placeholder="Department name" value={name} onChange={(e) => setName(e.target.value)} />
-        <select value={parentId} onChange={(e) => setParentId(e.target.value)}
-          className="rounded-md border border-border bg-surface px-2 py-2 text-sm text-fg">
-          <option value="">— top level —</option>
-          {ordered.map(({ dept, depth }) => <option key={dept.id} value={dept.id}>{' '.repeat(depth * 2)}{dept.name}</option>)}
-        </select>
-        <Button disabled={!name.trim()} onClick={add}>Add department</Button>
-        {msg && <span className="text-xs text-danger">{msg}</span>}
+      <div className="border-t border-border pt-4">
+        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-muted">Add a department</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Name">
+            <Input placeholder="Operations" value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Parent">
+            <Select value={parentId} onChange={(e) => setParentId(e.target.value)}>
+              <option value="">— top level —</option>
+              {ordered.map(({ dept, depth }) => <option key={dept.id} value={dept.id}>{' '.repeat(depth * 2)}{dept.name}</option>)}
+            </Select>
+          </Field>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button className="w-full sm:w-auto" disabled={!name.trim()} onClick={add}>Add department</Button>
+          {msg && <span className="text-xs text-danger">{msg}</span>}
+        </div>
       </div>
     </Card>
   );
@@ -214,7 +226,7 @@ function ActivitySection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
 
   return (
     <Card className="p-4">
-      <h2 className="mb-1 font-semibold">Device activity</h2>
+      <PanelHeading icon={<IconPulse size={16} />} className="mb-1">Device activity</PanelHeading>
       <p className="mb-3 text-xs text-fg-muted">
         How long a vehicle may go without reporting before it is shown as{' '}
         <span className="font-medium text-fg">Inactive</span> on the map and in the fleet tiles.
@@ -228,15 +240,16 @@ function ActivitySection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
           aria-invalid={!!invalid}
           className={`w-24 ${invalid ? 'border-danger focus:border-danger focus:ring-danger/30' : ''}`}
         />
-        <select
+        <Select
+          aria-label="Unit"
           value={unit}
           onChange={(e) => setUnit(e.target.value as DurationUnit)}
-          className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+          className="max-w-32"
         >
           <option value="minutes">minutes</option>
           <option value="hours">hours</option>
           <option value="days">days</option>
-        </select>
+        </Select>
       </div>
       {invalid
         ? <p className="mb-3 text-xs text-danger">{invalid}</p>
@@ -282,7 +295,7 @@ function NotificationsSection({ qc }: { qc: ReturnType<typeof useQueryClient> })
 
   return (
     <Card className="p-4">
-      <h2 className="mb-1 font-semibold">Alert notifications</h2>
+      <PanelHeading icon={<IconBell size={16} />} className="mb-1">Alert notifications</PanelHeading>
       <p className="mb-3 text-xs text-fg-muted">Deliver alerts to webhooks and email in addition to the live feed.</p>
       <label className="mb-1 block text-xs text-fg-muted">Webhook URLs (one per line)</label>
       <textarea value={webhooks} onChange={(e) => setWebhooks(e.target.value)} rows={2}
@@ -332,7 +345,7 @@ function SecuritySection() {
 
   return (
     <Card className="p-4">
-      <h2 className="mb-1 font-semibold">Security · Two-factor authentication</h2>
+      <PanelHeading icon={<IconShield size={16} />} className="mb-1">Security · Two-factor authentication</PanelHeading>
       <p className="mb-3 text-xs text-fg-muted">Protect your account with a TOTP authenticator app.</p>
       {status === 'enabled' ? (
         <div className="flex flex-col gap-2">
@@ -395,12 +408,67 @@ function TeamSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
     if (ok) { setResetFor(null); setNewPw(''); }
   }
 
+  /** Set-password / activate controls, shared by the table and the phone list. */
+  function rowActions(u: { id: string; email: string; active: boolean }) {
+    if (resetFor === u.id) {
+      return (
+        <div className="flex items-center gap-1.5 md:justify-end">
+          <PasswordInput
+            autoFocus placeholder="new password (min 8)" value={newPw}
+            onChange={(e) => setNewPw(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') void savePassword(u.id, u.email); if (e.key === 'Escape') { setResetFor(null); setNewPw(''); } }}
+            className="w-full py-1 text-xs md:w-44"
+          />
+          <button className="shrink-0 text-xs font-medium text-brand disabled:opacity-40" disabled={newPw.length < 8}
+            onClick={() => void savePassword(u.id, u.email)}>Save</button>
+          <button className="shrink-0 text-xs text-fg-subtle hover:text-fg" onClick={() => { setResetFor(null); setNewPw(''); }}>Cancel</button>
+        </div>
+      );
+    }
+    return (
+      <div className="flex items-center gap-3 md:justify-end">
+        <button className="text-xs text-fg-muted hover:text-fg" onClick={() => { setResetFor(u.id); setNewPw(''); }}>Set password</button>
+        <button className="text-xs text-fg-muted hover:text-fg" onClick={() => toggleActive(u.id, u.active)}>
+          {u.active ? 'Deactivate' : 'Reactivate'}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <Card className="p-4">
-      <h2 className="mb-3 font-semibold">Team</h2>
-      {/* The row is wider than a phone: scroll the table, not the page. */}
-      <div className="mb-4 overflow-x-auto rounded-md border border-border">
-        <table className="w-full min-w-[34rem] text-sm">
+      <PanelHeading icon={<IconTeam size={16} />} className="mb-3">Team</PanelHeading>
+      {/*
+        * Two layouts, one set of controls.
+        *
+        * The table is five columns and about 34rem at its narrowest, which no
+        * phone has. It used to scroll sideways inside its own box; that put
+        * "Deactivate" off-screen next to an email address that was also
+        * off-screen, which is how you deactivate the wrong person. Below `md`
+        * each user becomes a block instead, and nothing scrolls horizontally.
+        *
+        * `rowActions` is a closure rather than a component so the two layouts
+        * share the editing state without six props being threaded through it.
+        */}
+      <ul className="mb-4 flex flex-col divide-y divide-border md:hidden">
+        {(users ?? []).map((u) => (
+          <li key={u.id} className="flex flex-col gap-2 py-3 first:pt-0">
+            <div className="flex items-start justify-between gap-2">
+              <span className="min-w-0 break-all text-sm text-fg">{u.email}</span>
+              {u.active ? <Badge tone="green">active</Badge> : <Badge tone="red">disabled</Badge>}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <RoleBadge role={u.role} />
+              <span className="text-xs text-fg-muted">{deptName(u.departmentId) ?? 'tenant-wide'}</span>
+            </div>
+            {rowActions(u)}
+          </li>
+        ))}
+        {(users ?? []).length === 0 && <li className="py-3 text-sm text-fg-muted">No users yet.</li>}
+      </ul>
+
+      <div className="mb-4 hidden overflow-hidden rounded-md border border-border md:block">
+        <table className="w-full text-sm">
           <thead className="bg-surface text-left text-xs text-fg-muted">
             <tr><th className="px-3 py-2">Email</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Status</th><th /></tr>
           </thead>
@@ -408,53 +476,48 @@ function TeamSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
             {(users ?? []).map((u) => (
               <tr key={u.id} className="border-t border-border">
                 <td className="px-3 py-2 text-fg">{u.email}</td>
-                <td className="px-3 py-2"><Badge>{u.role}</Badge></td>
+                <td className="px-3 py-2"><RoleBadge role={u.role} /></td>
                 <td className="px-3 py-2 text-xs text-fg-muted">{deptName(u.departmentId) ?? 'tenant-wide'}</td>
                 <td className="px-3 py-2">{u.active ? <Badge tone="green">active</Badge> : <Badge tone="red">disabled</Badge>}</td>
-                <td className="px-3 py-2 text-right">
-                  {resetFor === u.id ? (
-                    <div className="flex items-center justify-end gap-1.5">
-                      <PasswordInput
-                        autoFocus placeholder="new password (min 8)" value={newPw}
-                        onChange={(e) => setNewPw(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') void savePassword(u.id, u.email); if (e.key === 'Escape') { setResetFor(null); setNewPw(''); } }}
-                        className="w-44 py-1 text-xs"
-                      />
-                      <button className="text-xs font-medium text-brand disabled:opacity-40" disabled={newPw.length < 8}
-                        onClick={() => void savePassword(u.id, u.email)}>Save</button>
-                      <button className="text-xs text-fg-subtle hover:text-fg" onClick={() => { setResetFor(null); setNewPw(''); }}>Cancel</button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-end gap-3">
-                      <button className="text-xs text-fg-muted hover:text-fg" onClick={() => { setResetFor(u.id); setNewPw(''); }}>Set password</button>
-                      <button className="text-xs text-fg-muted hover:text-fg" onClick={() => toggleActive(u.id, u.active)}>
-                        {u.active ? 'Deactivate' : 'Reactivate'}
-                      </button>
-                    </div>
-                  )}
-                </td>
+                <td className="px-3 py-2 text-right">{rowActions(u)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <Input className="max-w-52" placeholder="new.user@email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <PasswordInput className="max-w-40" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <select value={role} onChange={(e) => setRole(e.target.value as Role)}
-          className="rounded-md border border-border bg-surface px-2 py-2 text-sm text-fg">
-          <option value="operator">operator</option>
-          <option value="viewer">viewer</option>
-          <option value="admin">admin</option>
-        </select>
-        <select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}
-          className="rounded-md border border-border bg-surface px-2 py-2 text-sm text-fg">
-          <option value="">tenant-wide</option>
-          {orderByTree(depts ?? []).map(({ dept, depth }) => (
-            <option key={dept.id} value={dept.id}>{' '.repeat(depth * 2)}{dept.name}</option>
-          ))}
-        </select>
-        <Button onClick={addUser}>Add user</Button>
+
+      <div className="border-t border-border pt-4">
+        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-muted">Add a user</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Email">
+            <Input type="email" autoComplete="off" placeholder="new.user@email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Field label="Password" hint="At least 8 characters.">
+            <PasswordInput autoComplete="new-password" placeholder="Set an initial password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+          <Field label="Role">
+            <Select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+              <option value="operator">operator</option>
+              <option value="viewer">viewer</option>
+              <option value="admin">admin</option>
+            </Select>
+          </Field>
+          <Field label="Department">
+            <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+              <option value="">tenant-wide</option>
+              {orderByTree(depts ?? []).map(({ dept, depth }) => (
+                <option key={dept.id} value={dept.id}>{' '.repeat(depth * 2)}{dept.name}</option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <Button
+          className="mt-3 w-full sm:w-auto"
+          disabled={!email.trim() || password.length < 8}
+          onClick={addUser}
+        >
+          Add user
+        </Button>
       </div>
     </Card>
   );

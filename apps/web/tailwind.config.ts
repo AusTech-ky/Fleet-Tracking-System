@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 const c = (v: string) => `rgb(var(${v}) / <alpha-value>)`;
 
@@ -30,5 +31,17 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    /**
+     * `touch:` — a finger is driving, as opposed to a mouse.
+     *
+     * Hit targets are a property of the pointer, not of the screen: a narrow
+     * window on a desktop still has a precise cursor, and a tablet in landscape
+     * is wider than a laptop but still gets poked. `md:` would get both of
+     * those wrong, so the touch sizing hangs off `(pointer: coarse)` instead.
+     */
+    plugin(({ addVariant }) => {
+      addVariant('touch', '@media (pointer: coarse)');
+    }),
+  ],
 } satisfies Config;

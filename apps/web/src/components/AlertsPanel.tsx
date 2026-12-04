@@ -31,7 +31,7 @@ export function AlertsPanel({
 }) {
   if (!open) return null;
   return (
-    <div className="absolute right-0 top-0 z-10 flex h-full w-80 flex-col border-l border-border bg-surface/95 backdrop-blur">
+    <div className="absolute right-0 top-0 z-10 flex h-full w-[min(20rem,100%)] flex-col border-l border-border bg-surface/95 backdrop-blur">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <span className="text-sm font-semibold">Alerts{alerts.length > 0 && <span className="ml-1.5 text-xs font-normal text-fg-muted">({alerts.length})</span>}</span>
         {alerts.length > 0 && (

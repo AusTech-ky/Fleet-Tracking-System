@@ -109,7 +109,7 @@ function TriCheck({
       checked={state === 'on'}
       onChange={onChange}
       onClick={(e) => e.stopPropagation()}
-      className="h-3.5 w-3.5 shrink-0 accent-brand"
+      className="h-3.5 w-3.5 shrink-0 accent-brand touch:h-[18px] touch:w-[18px]"
     />
   );
 }
@@ -132,7 +132,7 @@ function RowMenu({ items }: { items: Array<{ label: string; onClick: () => void;
       <button
         aria-label="Actions"
         onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
-        className={`rounded px-1 text-fg-subtle hover:bg-surface-2 hover:text-fg ${open ? 'bg-surface-2 text-fg' : ''}`}
+        className={`rounded px-1 text-fg-subtle hover:bg-surface-2 hover:text-fg touch:px-2.5 touch:py-1.5 ${open ? 'bg-surface-2 text-fg' : ''}`}
       >
         ⋮
       </button>
@@ -373,7 +373,7 @@ export function DeviceTree({
         onDragStart={(e) => startDeviceDrag(e, d)}
         onDragEnd={() => { drag.current = null; setDropTarget(null); }}
         style={{ paddingLeft: devicePad(depth) }}
-        className={`group relative flex cursor-grab items-center gap-2 rounded py-1 pr-1 text-[13px] active:cursor-grabbing ${
+        className={`group relative flex cursor-grab items-center gap-2 rounded py-1 pr-1 text-[13px] touch:py-2 active:cursor-grabbing ${
           active ? 'bg-brand/10 text-fg' : 'text-fg-muted hover:bg-surface-2'
         }`}
       >
@@ -470,14 +470,14 @@ export function DeviceTree({
           onDragLeave={() => setDropTarget((t) => (t === n.id ? null : t))}
           onDrop={(e) => { e.preventDefault(); void handleDrop(n.id); }}
           style={{ paddingLeft: groupPad(depth) }}
-          className={`flex items-center gap-1.5 rounded py-1 pr-1 text-[13px] ${
+          className={`flex items-center gap-1.5 rounded py-1 pr-1 text-[13px] touch:py-2 ${
             isTarget ? 'bg-brand/15 ring-1 ring-brand/40' : 'hover:bg-surface-2'
           }`}
         >
           <button
             onClick={() => toggleOpen(n.id)}
             aria-label={open ? 'Collapse' : 'Expand'}
-            className={`w-3 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-90' : ''} ${
+            className={`w-3 shrink-0 text-fg-subtle transition-transform touch:w-6 touch:py-1 ${open ? 'rotate-90' : ''} ${
               n.children.length === 0 && n.devices.length === 0 ? 'invisible' : ''
             }`}
           >

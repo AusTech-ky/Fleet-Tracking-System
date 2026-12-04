@@ -7,7 +7,7 @@ import { api, type ReportParams } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card } from '@/components/ui';
 import type { ExportFormat, ReportType } from '@/lib/types';
-import { BrandMark } from '@/components/BrandMark';
+import { BrandLockup } from '@/components/BrandMark';
 
 const TYPES: { id: ReportType; label: string; perDevice: boolean }[] = [
   { id: 'summary', label: 'Device summary', perDevice: true },
@@ -75,12 +75,8 @@ export default function ReportsPage() {
   return (
     <main className="mx-auto flex h-full max-w-5xl flex-col gap-4 p-4">
       <header className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BrandMark size={20} />
-          <span className="font-semibold">Swift Tracker</span>
-          <span className="text-fg-muted">/ Reports</span>
-        </div>
-        <Link href="/dashboard" className="text-sm text-fg-muted hover:text-fg">
+        <BrandLockup crumb="Reports" size={20} />
+        <Link href="/dashboard" className="shrink-0 whitespace-nowrap text-sm text-fg-muted hover:text-fg">
           ← Back to map
         </Link>
       </header>

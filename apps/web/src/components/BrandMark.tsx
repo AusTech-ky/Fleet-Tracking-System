@@ -40,3 +40,24 @@ export function BrandMark({ size = 28, className = '' }: { size?: number; classN
     </div>
   );
 }
+
+/**
+ * The mark plus the wordmark, as used in every page header.
+ *
+ * `whitespace-nowrap` is the point: "Swift Tracker" is two words, and in a
+ * header that runs out of room on a phone it was breaking across two lines and
+ * doubling the height of the bar. The name is a unit; let something else wrap.
+ *
+ * `crumb` is the page name after it ("Overview", "Reports"). It is hidden on
+ * the narrowest screens — the heading of the page itself already says where
+ * you are, and at that width the room is better spent on the controls.
+ */
+export function BrandLockup({ crumb, size = 28 }: { crumb?: string; size?: number }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <BrandMark size={size} />
+      <span className="whitespace-nowrap font-semibold tracking-tight">Swift Tracker</span>
+      {crumb && <span className="hidden whitespace-nowrap text-fg-muted sm:inline">/ {crumb}</span>}
+    </div>
+  );
+}

@@ -547,8 +547,13 @@ function FleetStatus({
       // zoom buttons in the top-right corner, with `right` leaving them a
       // gutter. The strip itself must not eat map drags across that whole
       // width, so events are off here and back on for each control.
-      style={{ left: offsetForCard ? '19rem' : '0.5rem' }}
-      className="pointer-events-none absolute right-14 top-2 z-10 flex flex-wrap items-center gap-1.5"
+      //
+      // The indent clears the detail card — but only from `md` up, where the
+      // card floats at the top-left. Below that the card is a bottom sheet and
+      // the top of the map is the strip's own; indenting it there would crush
+      // the pills into the ~15px a phone has left beside a 19rem card.
+      style={{ ['--card-indent' as string]: offsetForCard ? '19rem' : '0.5rem' }}
+      className="pointer-events-none absolute left-2 right-14 top-2 z-10 flex flex-wrap items-center gap-1.5 md:left-[var(--card-indent)]"
     >
       <div role="group" aria-label="Filter by status" className="pointer-events-auto flex flex-wrap items-center gap-1.5">
         {(['moving', 'stopped', 'parked', 'inactive'] as const).map((s) => {

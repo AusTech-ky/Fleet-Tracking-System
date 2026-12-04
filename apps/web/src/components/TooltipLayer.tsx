@@ -24,6 +24,12 @@ export function TooltipLayer() {
   const [tip, setTip] = useState<Tip | null>(null);
 
   useEffect(() => {
+    // Pointer-driven only. On a touch screen a tap fires `mouseover` and moves
+    // focus, so every button press would leave a tooltip stranded on top of
+    // the map with nothing to dismiss it — the hover affordance has no touch
+    // equivalent, so it is simply not offered there.
+    if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches) return;
+
     let current: Element | null = null;
 
     const show = (el: Element) => {

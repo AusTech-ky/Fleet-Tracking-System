@@ -9,7 +9,7 @@ import { useAction } from '@/components/Toast';
 import { Button, Card, Input, PasswordInput, Badge } from '@/components/ui';
 import { splitDuration, toSeconds, formatDuration, type DurationUnit } from '@/lib/duration';
 import type { Role, Department } from '@/lib/types';
-import { BrandMark } from '@/components/BrandMark';
+import { BrandLockup } from '@/components/BrandMark';
 
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -43,12 +43,8 @@ export default function SettingsPage() {
   return (
     <main className="mx-auto flex h-full max-w-3xl flex-col gap-4 overflow-y-auto p-4">
       <header className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BrandMark size={20} />
-          <span className="font-semibold">Swift Tracker</span>
-          <span className="text-fg-muted">/ Settings</span>
-        </div>
-        <Link href="/dashboard" className="text-sm text-fg-muted hover:text-fg">← Back to map</Link>
+        <BrandLockup crumb="Settings" size={20} />
+        <Link href="/dashboard" className="shrink-0 whitespace-nowrap text-sm text-fg-muted hover:text-fg">← Back to map</Link>
       </header>
 
       <BillingSection qc={qc} />
@@ -395,8 +391,9 @@ function TeamSection({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
   return (
     <Card className="p-4">
       <h2 className="mb-3 font-semibold">Team</h2>
-      <div className="mb-4 overflow-hidden rounded-md border border-border">
-        <table className="w-full text-sm">
+      {/* The row is wider than a phone: scroll the table, not the page. */}
+      <div className="mb-4 overflow-x-auto rounded-md border border-border">
+        <table className="w-full min-w-[34rem] text-sm">
           <thead className="bg-surface text-left text-xs text-fg-muted">
             <tr><th className="px-3 py-2">Email</th><th className="px-3 py-2">Role</th><th className="px-3 py-2">Department</th><th className="px-3 py-2">Status</th><th /></tr>
           </thead>

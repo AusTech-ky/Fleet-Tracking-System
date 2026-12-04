@@ -20,7 +20,8 @@ import { useAction } from '@/components/Toast';
 import type { Position, DrawMode, DrawnShape, Device, AssetType } from '@/lib/types';
 import { motionState, type MotionState } from '@/lib/motion';
 import { useInactiveAfterSec } from '@/lib/fleet-settings';
-import { BrandMark } from '@/components/BrandMark';
+import { BrandLockup } from '@/components/BrandMark';
+import { NavMenu } from '@/components/NavMenu';
 
 const MapView = dynamic(() => import('@/components/MapView').then((m) => m.MapView), {
   ssr: false,
@@ -339,12 +340,34 @@ export default function Dashboard() {
     }
   }, [selectedId, historyRange]);
 
+  /**
+   * The header destinations, as data — rendered as a pill row on a wide screen
+   * and as a menu on a narrow one. Declared once so the two renderings cannot
+   * fall out of step.
+   */
+  const navItems: {
+    key: string; label: string; href?: string;
+    onClick?: () => void; active?: boolean; badge?: number;
+  }[] = [
+    { key: 'overview', label: 'Overview', href: '/overview' },
+    { key: 'reports', label: 'Reports', href: '/reports' },
+    { key: 'settings', label: 'Settings', href: '/settings' },
+    {
+      key: 'geofences', label: 'Geofences', active: rightPanel === 'geofences',
+      onClick: () => setRightPanel((p) => (p === 'geofences' ? 'none' : 'geofences')),
+    },
+    {
+      key: 'alerts', label: 'Alerts', active: rightPanel === 'alerts', badge: alerts.length,
+      onClick: () => setRightPanel((p) => (p === 'alerts' ? 'none' : 'alerts')),
+    },
+  ];
+
   if (!ready) return null;
 
   return (
     <main ref={mainRef} className="flex h-full flex-col bg-bg">
-      <header className={`items-center justify-between gap-4 border-b border-border bg-surface px-4 py-2.5 ${focusMode ? 'hidden' : 'flex'}`}>
-        <div className="flex items-center gap-3">
+      <header className={`items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2.5 sm:gap-4 sm:px-4 ${focusMode ? 'hidden' : 'flex'}`}>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             onClick={() => setSidebarOpen((o) => !o)}
             aria-label="Toggle device list"
@@ -352,44 +375,54 @@ export default function Dashboard() {
           >
             ☰
           </button>
-          <div className="flex items-center gap-2">
-            <BrandMark size={28} />
-            <span className="font-semibold tracking-tight">Swift Tracker</span>
-          </div>
+          <BrandLockup />
           <span className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2 py-1 text-xs text-fg-muted">
             <span className={`h-1.5 w-1.5 rounded-full ${online ? 'bg-success' : 'bg-fg-subtle'}`} />
             {online ? 'Live' : state}
           </span>
-          <div className="hidden items-center gap-3 text-xs text-fg-muted sm:flex">
+          <div className="hidden items-center gap-3 text-xs text-fg-muted lg:flex">
             <span><span className="font-semibold text-fg">{deviceCount}</span> devices</span>
             <span><span className="font-semibold text-fg">{movingCount}</span> moving</span>
           </div>
         </div>
 
-        <nav className="flex items-center gap-1 text-sm">
-          <Link href="/overview" className="rounded-lg px-2.5 py-1.5 text-fg-muted hover:bg-surface-2 hover:text-fg">Overview</Link>
-          <Link href="/reports" className="rounded-lg px-2.5 py-1.5 text-fg-muted hover:bg-surface-2 hover:text-fg">Reports</Link>
-          <Link href="/settings" className="rounded-lg px-2.5 py-1.5 text-fg-muted hover:bg-surface-2 hover:text-fg">Settings</Link>
-          <button
-            onClick={() => setRightPanel((p) => (p === 'geofences' ? 'none' : 'geofences'))}
-            className={`rounded-lg px-2.5 py-1.5 hover:bg-surface-2 ${rightPanel === 'geofences' ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:text-fg'}`}
-          >
-            Geofences
-          </button>
-          <button
-            onClick={() => setRightPanel((p) => (p === 'alerts' ? 'none' : 'alerts'))}
-            className={`relative rounded-lg px-2.5 py-1.5 hover:bg-surface-2 ${rightPanel === 'alerts' ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:text-fg'}`}
-          >
-            Alerts
-            {alerts.length > 0 && (
-              <span className="ml-1 rounded-full bg-danger/10 px-1.5 text-xs font-medium text-danger">{alerts.length}</span>
-            )}
-          </button>
+        {/* The same destinations twice: a row of pills where there is room,
+            and a menu where there is not. They share `navItems` so the two
+            can't drift apart — the row was 524px wide on a 375px phone, which
+            is what used to scroll the whole page sideways. */}
+        <nav className="hidden items-center gap-1 text-sm md:flex">
+          {navItems.map((it) =>
+            it.href ? (
+              <Link key={it.key} href={it.href} className="rounded-lg px-2.5 py-1.5 text-fg-muted hover:bg-surface-2 hover:text-fg">
+                {it.label}
+              </Link>
+            ) : (
+              <button
+                key={it.key}
+                onClick={it.onClick}
+                className={`rounded-lg px-2.5 py-1.5 hover:bg-surface-2 ${it.active ? 'bg-surface-2 text-fg' : 'text-fg-muted hover:text-fg'}`}
+              >
+                {it.label}
+                {!!it.badge && (
+                  <span className="ml-1 rounded-full bg-danger/10 px-1.5 text-xs font-medium text-danger">{it.badge}</span>
+                )}
+              </button>
+            ),
+          )}
           <ThemeToggle className="ml-1" />
           <Button variant="outline" className="ml-1 py-1.5" onClick={() => { logout(); router.replace('/login'); }}>
             Sign out
           </Button>
         </nav>
+
+        <div className="flex items-center gap-1 md:hidden">
+          <ThemeToggle />
+          <NavMenu
+            items={navItems}
+            badge={alerts.length}
+            onSignOut={() => { logout(); router.replace('/login'); }}
+          />
+        </div>
       </header>
 
       <div className="relative flex min-h-0 flex-1">
@@ -448,39 +481,51 @@ export default function Dashboard() {
             onToggleStatus={toggleStatus}
             onClearStatus={clearStatus}
           />
-          {selectedDevice && drawMode === 'none' && !pendingShape && (
-            <DeviceDetail
-              device={selectedDevice}
-              position={positions[selectedDevice.id]}
-              groupName={selectedGroup}
-              following={followId === selectedDevice.id}
-              onRename={(name) => renameDevice(selectedDevice.id, name)}
-              onAssetType={(t) => setAssetType(selectedDevice.id, t)}
-              onDeviceChanged={() => { void queryClient.invalidateQueries({ queryKey: ['devices'] }); }}
-              onViewHistory={() => setHistoryPickerFor(selectedDevice.id)}
-              onCenter={() => setFocus({ deviceIds: [selectedDevice.id], nonce: Date.now() })}
-              onToggleFollow={() => setFollowId((f) => (f === selectedDevice.id ? null : selectedDevice.id))}
-              onClose={() => { setSelectedId(null); setFollowId(null); }}
-            />
-          )}
-          {historyRange && drawMode === 'none' && !pendingShape && (
-            <div className="absolute bottom-[5.5rem] left-1/2 z-10 flex w-[min(680px,90%)] -translate-x-1/2 items-center gap-2 rounded-lg border border-border bg-surface/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur">
-              <span className="text-fg-muted">
-                History · <span className="font-medium text-fg">{historyDevice?.name?.trim() || historyDevice?.model}</span>
-                {' · '}{historyRange.label}
-              </span>
-              <span className="tabular-nums text-fg-subtle">
-                {historyQuery.isFetching ? 'loading…' : `${history.length} points`}
-              </span>
-              <button
-                onClick={() => { setHistoryRange(null); setPlaybackPos(null); }}
-                className="ml-auto rounded px-1.5 py-0.5 font-medium text-fg-muted hover:bg-surface-2 hover:text-fg"
-              >
-                Clear
-              </button>
-            </div>
-          )}
-          {historyRange && drawMode === 'none' && !pendingShape && <Playback history={history} onScrub={setPlaybackPos} />}
+          {/*
+            * The card, the history banner and the playback bar.
+            *
+            * On a wide screen each one places itself over the map, as before —
+            * `md:contents` makes this wrapper disappear and leaves their own
+            * absolute positioning to do the work. On a phone there is no room
+            * to float a 288px card over a 375px map without burying it, so the
+            * wrapper becomes a bottom stack and they sit in a column above the
+            * thumb, in the order they are read.
+            */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-2 md:contents">
+            {selectedDevice && drawMode === 'none' && !pendingShape && (
+              <DeviceDetail
+                device={selectedDevice}
+                position={positions[selectedDevice.id]}
+                groupName={selectedGroup}
+                following={followId === selectedDevice.id}
+                onRename={(name) => renameDevice(selectedDevice.id, name)}
+                onAssetType={(t) => setAssetType(selectedDevice.id, t)}
+                onDeviceChanged={() => { void queryClient.invalidateQueries({ queryKey: ['devices'] }); }}
+                onViewHistory={() => setHistoryPickerFor(selectedDevice.id)}
+                onCenter={() => setFocus({ deviceIds: [selectedDevice.id], nonce: Date.now() })}
+                onToggleFollow={() => setFollowId((f) => (f === selectedDevice.id ? null : selectedDevice.id))}
+                onClose={() => { setSelectedId(null); setFollowId(null); }}
+              />
+            )}
+            {historyRange && drawMode === 'none' && !pendingShape && (
+              <div className="pointer-events-auto flex w-full items-center gap-2 rounded-lg border border-border bg-surface/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur md:absolute md:bottom-[5.5rem] md:left-1/2 md:z-10 md:w-[min(680px,90%)] md:-translate-x-1/2">
+                <span className="text-fg-muted">
+                  History · <span className="font-medium text-fg">{historyDevice?.name?.trim() || historyDevice?.model}</span>
+                  {' · '}{historyRange.label}
+                </span>
+                <span className="tabular-nums text-fg-subtle">
+                  {historyQuery.isFetching ? 'loading…' : `${history.length} points`}
+                </span>
+                <button
+                  onClick={() => { setHistoryRange(null); setPlaybackPos(null); }}
+                  className="ml-auto rounded px-1.5 py-0.5 font-medium text-fg-muted hover:bg-surface-2 hover:text-fg"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+            {historyRange && drawMode === 'none' && !pendingShape && <Playback history={history} onScrub={setPlaybackPos} />}
+          </div>
           <AlertsPanel alerts={alerts} open={rightPanel === 'alerts'} imeiFor={imeiFor} onClear={clearAlerts} />
           <GeofencePanel
             open={rightPanel === 'geofences'}

@@ -21,7 +21,7 @@ export function GeofencePanel({
   if (!open) return null;
 
   return (
-    <div className="absolute right-0 top-0 z-10 flex h-full w-80 flex-col border-l border-border bg-surface/95 backdrop-blur">
+    <div className="absolute right-0 top-0 z-10 flex h-full w-[min(20rem,100%)] flex-col border-l border-border bg-surface/95 backdrop-blur">
       <div className="border-b border-border px-4 py-3 text-sm font-semibold">Geofences</div>
 
       <div className="border-b border-border p-3">

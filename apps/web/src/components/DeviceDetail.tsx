@@ -66,7 +66,7 @@ export function DeviceDetail({
   const stale = position ? isStale(position.ts) : false;
 
   return (
-    <div className="absolute left-2 top-2 z-10 w-72 overflow-hidden rounded-xl border border-border bg-surface/95 shadow-lg backdrop-blur">
+    <div className="pointer-events-auto max-h-[55vh] w-full overflow-y-auto rounded-xl border border-border bg-surface/95 shadow-lg backdrop-blur md:absolute md:left-2 md:top-2 md:z-10 md:max-h-none md:w-72 md:overflow-hidden">
       <div className="flex items-start gap-2 border-b border-border px-3 py-2.5">
         <div className="min-w-0 flex-1">
           {editing ? (

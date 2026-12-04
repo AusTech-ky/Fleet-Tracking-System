@@ -13,7 +13,7 @@ import { motionState, MOTION_HEX, MOTION_LABEL, type MotionState } from '@/lib/m
 import { useInactiveAfterSec } from '@/lib/fleet-settings';
 import { relativeTime } from '@/lib/format';
 import type { Position } from '@/lib/types';
-import { BrandMark } from '@/components/BrandMark';
+import { BrandLockup } from '@/components/BrandMark';
 
 const isoDay = (offset: number) => {
   const d = new Date();
@@ -100,15 +100,11 @@ export default function OverviewPage() {
   return (
     <main className="min-h-full bg-bg">
       <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <BrandMark size={28} />
-          <span className="font-semibold tracking-tight">Swift Tracker</span>
-          <span className="text-fg-muted">/ Overview</span>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          <Link href="/reports" className="rounded-lg px-2.5 py-1.5 text-fg-muted hover:bg-surface-2 hover:text-fg">Reports</Link>
+        <BrandLockup crumb="Overview" size={28} />
+        <div className="flex shrink-0 items-center gap-1 text-sm sm:gap-3">
+          <Link href="/reports" className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-fg-muted hover:bg-surface-2 hover:text-fg">Reports</Link>
           <ThemeToggle />
-          <Link href="/dashboard" className="rounded-lg px-2.5 py-1.5 text-fg-muted hover:bg-surface-2 hover:text-fg">← Map</Link>
+          <Link href="/dashboard" className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-fg-muted hover:bg-surface-2 hover:text-fg">← Map</Link>
         </div>
       </header>
 

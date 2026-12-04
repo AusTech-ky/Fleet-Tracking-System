@@ -50,7 +50,7 @@ export function Playback({
   const current = history[Math.min(index, history.length - 1)];
 
   return (
-    <div className="absolute bottom-4 left-1/2 z-10 flex w-[min(680px,90%)] -translate-x-1/2 items-center gap-3 rounded-lg border border-border bg-surface/95 px-4 py-3 backdrop-blur">
+    <div className="pointer-events-auto flex w-full items-center gap-3 rounded-lg border border-border bg-surface/95 px-4 py-3 backdrop-blur md:absolute md:bottom-4 md:left-1/2 md:z-10 md:w-[min(680px,90%)] md:-translate-x-1/2">
       <button
         onClick={() => setPlaying((p) => !p)}
         className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-brand-fg hover:bg-brand-dark"

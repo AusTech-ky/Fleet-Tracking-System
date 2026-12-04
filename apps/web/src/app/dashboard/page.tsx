@@ -115,7 +115,7 @@ export default function OverviewPage() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4">
         {/* Live status — the four states, clickable through to the filtered map */}
         <section>
-          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Fleet status — now</h2>
+          <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-fg-subtle">Fleet status — now</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <StatTile label="Total devices" value={total} icon={<IconFleet />} />
             {(['moving', 'stopped', 'parked', 'inactive'] as const).map((s) => (
@@ -135,7 +135,7 @@ export default function OverviewPage() {
         <div className="grid gap-4 lg:grid-cols-3">
           {/* Activity, last 7 days */}
           <Card className="p-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Activity · last 7 days</h3>
+            <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-fg-subtle">Activity · last 7 days</h3>
             {fleetQuery.isLoading ? <Skeleton rows={3} /> : (
               <dl className="flex flex-col gap-3">
                 <Metric label="Distance travelled" value={`${fleet?.totalDistanceKm ?? 0} km`} />
@@ -149,7 +149,7 @@ export default function OverviewPage() {
           {/* Alerts, last 24h */}
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Alerts · last 24h</h3>
+              <h3 className="text-xs font-medium uppercase tracking-wide text-fg-subtle">Alerts · last 24h</h3>
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${alerts24h.total ? 'bg-danger/10 text-danger' : 'bg-surface-2 text-fg-muted'}`}>{alerts24h.total}</span>
             </div>
             {alertsQuery.isLoading ? <Skeleton rows={3} /> : alerts24h.byType.length === 0 ? (
@@ -168,7 +168,7 @@ export default function OverviewPage() {
 
           {/* Fleet composition by asset type */}
           <Card className="p-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Fleet composition</h3>
+            <h3 className="mb-3 text-xs font-medium uppercase tracking-wide text-fg-subtle">Fleet composition</h3>
             {loading ? <Skeleton rows={3} /> : (
               <ul className="flex flex-col gap-2 text-sm">
                 {assetCounts.map(([t, n]) => (
@@ -189,7 +189,7 @@ export default function OverviewPage() {
         {/* Needs attention */}
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Needs attention · inactive devices</h3>
+            <h3 className="text-xs font-medium uppercase tracking-wide text-fg-subtle">Needs attention · inactive devices</h3>
             <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-fg-muted">{needsAttention.length}</span>
           </div>
           {loading ? <Skeleton rows={3} /> : needsAttention.length === 0 ? (
@@ -246,8 +246,8 @@ function StatTile({ label, value, tint, sub, icon }: {
         {icon}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="truncate text-xs font-medium text-fg-muted">{label}</div>
-        <div className="text-2xl font-semibold leading-tight tabular-nums text-fg">{value}</div>
+        <div className="truncate text-xs text-fg-muted">{label}</div>
+        <div className="text-2xl font-medium leading-tight tabular-nums text-fg">{value}</div>
         {sub && <div className="text-xs text-fg-subtle">{sub} of fleet</div>}
       </div>
     </Card>
@@ -258,7 +258,7 @@ function Metric({ label, value, accent }: { label: string; value: string; accent
   return (
     <div className="flex items-center justify-between">
       <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className={`text-lg font-semibold tabular-nums ${accent ? 'text-danger' : 'text-fg'}`}>{value}</dd>
+      <dd className={`text-lg font-medium tabular-nums ${accent ? 'text-danger' : 'text-fg'}`}>{value}</dd>
     </div>
   );
 }

@@ -56,7 +56,7 @@ export function BrandLockup({ crumb, size = 28 }: { crumb?: string; size?: numbe
   return (
     <div className="flex min-w-0 items-center gap-2">
       <BrandMark size={size} />
-      <span className="whitespace-nowrap font-semibold tracking-tight">Swift Tracker</span>
+      <span className="whitespace-nowrap font-medium tracking-tight">Swift Tracker</span>
       {crumb && <span className="hidden whitespace-nowrap text-fg-muted sm:inline">/ {crumb}</span>}
     </div>
   );

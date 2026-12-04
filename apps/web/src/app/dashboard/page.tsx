@@ -258,7 +258,7 @@ function StatTile({ label, value, tint, sub, icon, clickable }: {
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="truncate text-[11px] font-medium uppercase tracking-wide text-fg-subtle">{label}</div>
-        <div className="text-[1.6rem] font-medium leading-none tracking-tight tabular-nums text-fg">{value}</div>
+        <div className="text-[1.375rem] font-medium leading-none tracking-tight tabular-nums text-fg">{value}</div>
         {sub && <div className="mt-0.5 text-xs text-fg-subtle">{sub} of fleet</div>}
       </div>
     </Card>

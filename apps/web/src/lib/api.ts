@@ -156,6 +156,21 @@ export const api = {
 
   createDevice: (body: { imei: string; model: string; name?: string | null; departmentId?: string | null; assetType?: AssetType; iccid?: string | null; msisdn?: string | null }) =>
     request<Device>('/devices', { method: 'POST', body: JSON.stringify(body) }),
+  /**
+   * Edit a tracker's details in one request. Only the keys present are
+   * touched, so a field the dialog did not show keeps its value.
+   *
+   * Changing `imei` rebinds the record to different hardware: the server
+   * re-keys the ingestion allow-list and rejects the change (409) if another
+   * live device already holds that IMEI, or (403) if the caller is not an
+   * admin.
+   */
+  updateDevice: (deviceId: string, body: {
+    imei?: string; model?: string; name?: string | null;
+    assetType?: AssetType; departmentId?: string | null;
+    iccid?: string | null; msisdn?: string | null;
+  }) => request<Device>(`/devices/${deviceId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+
   /** Record which SIM is in a tracker. Omit a field to leave it; send '' to clear it. */
   setDeviceSim: (deviceId: string, body: { iccid?: string | null; msisdn?: string | null }) =>
     request<Device>(`/devices/${deviceId}/sim`, { method: 'PATCH', body: JSON.stringify(body) }),

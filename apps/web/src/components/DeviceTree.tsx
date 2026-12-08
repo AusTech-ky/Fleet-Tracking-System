@@ -114,8 +114,82 @@ function TriCheck({
   );
 }
 
-/** Small popover anchored under its trigger. Closes on outside click or Escape. */
-function RowMenu({ items }: { items: Array<{ label: string; onClick: () => void; danger?: boolean }> }) {
+/**
+ * The row-menu glyph set.
+ *
+ * Local to this file and grouped under one object: they exist only to label
+ * these menu items, and a flat list of eight similarly-named exports in the
+ * shared icon module would invite them being used as general-purpose icons,
+ * which they are not drawn for — they are all 14px, stroke 1.8, and tuned to
+ * read at that one size.
+ */
+const mi = {
+  width: 14,
+  height: 14,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true,
+};
+
+const MenuIcon = {
+  /** Edit — a pencil. Every property of the thing, not just its name. */
+  Edit: () => (
+    <svg {...mi}><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3Z" /><path d="M14.5 6.5 17.5 9.5" /></svg>
+  ),
+  /** Rename — a text cursor, because this edits the label in place. */
+  Rename: () => (
+    <svg {...mi}><path d="M12 5v14" /><path d="M8.5 5h7M8.5 19h7" /></svg>
+  ),
+  /** Show on map — the same pin as the product mark. */
+  Pin: () => (
+    <svg {...mi}><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+  ),
+  /** History — a clock turned back. */
+  History: () => (
+    <svg {...mi}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+  ),
+  /** Move — into a folder. */
+  Move: () => (
+    <svg {...mi}><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-10Z" /></svg>
+  ),
+  /** Remove from group — out of the folder, rather than deleted. */
+  Ungroup: () => (
+    <svg {...mi}><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-10Z" /><path d="M9 13.5h6" /></svg>
+  ),
+  /** New subgroup — a folder with a plus. */
+  NewGroup: () => (
+    <svg {...mi}><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4L10 8h9.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-10Z" /><path d="M12 11v6M9 14h6" /></svg>
+  ),
+  /**
+   * Delete — a bin. This replaces the 🗑 emoji that was being used elsewhere
+   * in this file: an emoji is rendered by the platform's font, so it was a
+   * different glyph on every OS and could not take the row's red.
+   */
+  Trash: () => (
+    <svg {...mi}><path d="M4.5 7h15" /><path d="M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7" /><path d="M6.5 7l.8 11.1A1.5 1.5 0 0 0 8.8 19.5h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7" /></svg>
+  ),
+};
+
+/**
+ * Small popover anchored under its trigger. Closes on outside click or Escape.
+ *
+ * Every item carries a glyph. A menu where only some rows have one reads as a
+ * mistake, so `icon` is required rather than optional — if a new action has no
+ * obvious glyph, that is a sign the action needs a clearer name.
+ *
+ * Labels never wrap. "Remove from group" was folding onto a second line and
+ * making one row twice the height of its neighbours, which is worse than a
+ * wider menu: a list of actions is scanned down the left edge, and a ragged
+ * right edge costs nothing. `min-w-44` fits the longest label this menu has,
+ * and `whitespace-nowrap` means a longer one widens the box instead of
+ * breaking. No label ends in an ellipsis — "opens a dialog" is not something
+ * the reader needs told, and three dots on half the rows is just noise.
+ */
+function RowMenu({ items }: { items: Array<{ label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }> }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -137,15 +211,18 @@ function RowMenu({ items }: { items: Array<{ label: string; onClick: () => void;
         ⋮
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-0.5 min-w-36 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-lg">
+        <div className="absolute right-0 top-full z-40 mt-0.5 min-w-44 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-lg">
           {items.map((it) => (
             <button
               key={it.label}
               onClick={(e) => { e.stopPropagation(); setOpen(false); it.onClick(); }}
-              className={`block w-full px-3 py-1.5 text-left text-sm hover:bg-surface-2 ${
+              className={`flex w-full items-center gap-2.5 whitespace-nowrap px-3 py-1.5 text-left text-sm hover:bg-surface-2 ${
                 it.danger ? 'text-danger' : 'text-fg'
               }`}
             >
+              {/* The glyph inherits the row's colour, so the destructive row's
+                  icon is red too rather than a neutral mark beside red text. */}
+              <span className={`shrink-0 ${it.danger ? '' : 'text-fg-subtle'}`}>{it.icon}</span>
               {it.label}
             </button>
           ))}
@@ -157,7 +234,7 @@ function RowMenu({ items }: { items: Array<{ label: string; onClick: () => void;
 
 export function DeviceTree({
   devices, positions, departments, selectedId, loading = false,
-  onSelect, onCreateGroup, onRenameGroup, onMoveGroup, onDeleteGroup, onMoveDevices, onRenameDevice, onDeleteDevice,
+  onSelect, onCreateGroup, onRenameGroup, onMoveGroup, onDeleteGroup, onMoveDevices, onRenameDevice, onDeleteDevice, onEditDevice,
   onRestoreDevice, deletedDevices = [], statusFilter, onAddDevice, onViewHistory, onZoomTo,
   checked, setChecked,
 }: {
@@ -173,6 +250,8 @@ export function DeviceTree({
   onDeleteGroup: (id: string) => Promise<void>;
   onMoveDevices: (deviceIds: string[], departmentId: string | null) => Promise<void>;
   onRenameDevice: (deviceId: string, name: string) => Promise<void>;
+  /** Open the full property editor for this device. */
+  onEditDevice: (device: Device) => void;
   /** Soft delete — the device is hidden, its history kept; it appears under "Recently deleted". */
   onDeleteDevice: (device: Device) => Promise<void>;
   onRestoreDevice: (device: Device) => Promise<void>;
@@ -442,12 +521,13 @@ export function DeviceTree({
         )}
         <RowMenu
           items={[
-            { label: 'Rename', onClick: () => { setDraftName(d.name ?? ''); setRenaming(d.id); } },
-            { label: 'Delete', danger: true, onClick: () => void onDeleteDevice(d) },
-            { label: 'Show on map', onClick: () => onSelect(d.id) },
-            { label: 'View history…', onClick: () => onViewHistory(d.id) },
-            { label: 'Move to…', onClick: () => setMany([d.id], true) },
-            ...(d.departmentId ? [{ label: 'Remove from group', onClick: () => void onMoveDevices([d.id], null) }] : []),
+            { label: 'Edit', icon: <MenuIcon.Edit />, onClick: () => onEditDevice(d) },
+            { label: 'Rename', icon: <MenuIcon.Rename />, onClick: () => { setDraftName(d.name ?? ''); setRenaming(d.id); } },
+            { label: 'Show on map', icon: <MenuIcon.Pin />, onClick: () => onSelect(d.id) },
+            { label: 'View history', icon: <MenuIcon.History />, onClick: () => onViewHistory(d.id) },
+            { label: 'Move to group', icon: <MenuIcon.Move />, onClick: () => setMany([d.id], true) },
+            ...(d.departmentId ? [{ label: 'Remove from group', icon: <MenuIcon.Ungroup />, onClick: () => void onMoveDevices([d.id], null) }] : []),
+            { label: 'Delete', icon: <MenuIcon.Trash />, danger: true, onClick: () => void onDeleteDevice(d) },
           ]}
         />
       </div>
@@ -523,10 +603,10 @@ export function DeviceTree({
           {n.real && (
             <RowMenu
               items={[
-                { label: 'Rename', onClick: () => { setDraftName(n.name); setRenaming(n.id); } },
-                { label: 'New subgroup', onClick: () => { setDraftName(''); setAddingUnder(n.id); setExpanded((p) => new Set(p).add(n.id)); } },
-                { label: 'Move to top level', onClick: () => void onMoveGroup(n.id, null) },
-                { label: 'Delete group', danger: true, onClick: () => void onDeleteGroup(n.id) },
+                { label: 'Rename', icon: <MenuIcon.Rename />, onClick: () => { setDraftName(n.name); setRenaming(n.id); } },
+                { label: 'New subgroup', icon: <MenuIcon.NewGroup />, onClick: () => { setDraftName(''); setAddingUnder(n.id); setExpanded((p) => new Set(p).add(n.id)); } },
+                { label: 'Move to top level', icon: <MenuIcon.Move />, onClick: () => void onMoveGroup(n.id, null) },
+                { label: 'Delete group', icon: <MenuIcon.Trash />, danger: true, onClick: () => void onDeleteGroup(n.id) },
               ]}
             />
           )}
@@ -623,7 +703,7 @@ export function DeviceTree({
             className="flex w-full items-center gap-1 px-2 py-1.5 text-sm text-fg-subtle hover:bg-surface-2"
           >
             <span className={`w-3 transition-transform ${isOpen('__deleted__') ? 'rotate-90' : ''}`}>▸</span>
-            <span>🗑</span>
+            <MenuIcon.Trash />
             <span className="font-medium">Recently deleted</span>
             <span className="ml-auto rounded-full bg-surface-2 px-1.5 text-xs tabular-nums text-fg-muted">{deletedDevices.length}</span>
           </button>

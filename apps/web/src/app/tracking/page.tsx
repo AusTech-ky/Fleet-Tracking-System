@@ -10,6 +10,7 @@ import { useLivePositions } from '@/lib/useLivePositions';
 import { DeviceTree } from '@/components/DeviceTree';
 import { DeviceDetail } from '@/components/DeviceDetail';
 import { AddDeviceDialog } from '@/components/AddDeviceDialog';
+import { DeviceEditDialog, type DeviceEdit } from '@/components/DeviceEditDialog';
 import { AlertsPanel } from '@/components/AlertsPanel';
 import { GeofencePanel } from '@/components/GeofencePanel';
 import { Playback } from '@/components/Playback';
@@ -57,6 +58,7 @@ export default function Dashboard() {
   };
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile drawer
   const [addDeviceOpen, setAddDeviceOpen] = useState(false);
+  const [editDevice, setEditDevice] = useState<Device | null>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [statusFilter, setStatusFilter] = useState<Set<MotionState>>(new Set());
   const toggleStatus = useCallback((sState: MotionState) => {
@@ -243,6 +245,19 @@ export default function Dashboard() {
       return deleted;
     }, 'Alerts cleared');
   }
+  /**
+   * Save the edit dialog. Errors are rethrown so the dialog stays open on a
+   * rejected IMEI — a 409 the operator cannot see or correct is worse than no
+   * dialog at all. `run` has already toasted the reason.
+   */
+  async function saveDeviceEdit(deviceId: string, patch: DeviceEdit) {
+    const ok = await run(async () => {
+      await api.updateDevice(deviceId, patch);
+      await queryClient.invalidateQueries({ queryKey: ['devices'] });
+    }, 'Device updated');
+    if (!ok) throw new Error('failed');
+  }
+
   async function renameDevice(deviceId: string, name: string) {
     await run(async () => {
       await api.renameDevice(deviceId, name);
@@ -446,6 +461,7 @@ export default function Dashboard() {
             onMoveDevices={moveDevices}
             onRenameDevice={renameDevice}
             onDeleteDevice={deleteDevice}
+            onEditDevice={(d) => { setEditDevice(d); setSidebarOpen(false); }}
             onRestoreDevice={restoreDevice}
             deletedDevices={deletedQuery.data ?? []}
             statusFilter={statusFilter}
@@ -550,6 +566,16 @@ export default function Dashboard() {
       {!focusMode && (
         <BottomNav active={rightPanel === 'alerts' ? 'alerts' : 'tracking'} alertCount={alerts.length} />
       )}
+
+      {/* Re-read from the live list so the form seeds from fresh data if the
+          device changed between opening the menu and the dialog rendering. */}
+      <DeviceEditDialog
+        device={(editDevice && (devicesQuery.data ?? []).find((d) => d.id === editDevice.id)) || editDevice}
+        departments={departmentsQuery.data ?? []}
+        open={!!editDevice}
+        onClose={() => setEditDevice(null)}
+        onSave={saveDeviceEdit}
+      />
 
       <AddDeviceDialog
         open={addDeviceOpen}

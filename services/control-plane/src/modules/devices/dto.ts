@@ -46,6 +46,46 @@ export class SetSimDto {
   msisdn?: string | null;
 }
 
+/**
+ * Edit a provisioned tracker's details. Every field is optional and only the
+ * ones present are touched, so the dialog can send a partial patch and a field
+ * the operator never opened is not overwritten with a stale value.
+ *
+ * `imei` is here but is not an ordinary field: it is the tracker's identity,
+ * and the service restricts who may change it and re-keys the ingestion
+ * allow-list when it does.
+ */
+export class UpdateDeviceDto {
+  @IsOptional()
+  @Matches(/^\d{15}$/, { message: 'imei must be exactly 15 digits' })
+  imei?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  model?: string;
+
+  @IsOptional()
+  @IsString()
+  name?: string | null;
+
+  @IsOptional()
+  @IsIn(ASSET_TYPES as unknown as string[])
+  assetType?: AssetType;
+
+  @IsOptional()
+  @IsString()
+  departmentId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  iccid?: string | null;
+
+  @IsOptional()
+  @IsString()
+  msisdn?: string | null;
+}
+
 export class RenameDeviceDto {
   @IsOptional()
   @IsString()

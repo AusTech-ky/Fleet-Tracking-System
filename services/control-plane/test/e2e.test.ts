@@ -1108,3 +1108,59 @@ test('telemetry for an unknown IMEI is skipped, not crashed', async () => {
   // no throw = pass
   assert.ok(true);
 });
+
+test('editing a device: fields patch together, and changing the IMEI re-keys ingestion', async () => {
+  const token = await newTenant('Edit Co', 'admin@edit.ky');
+  const allow = app.get<InMemoryAllowList>(TOKENS.AllowListPublisher);
+  // Globally unique, so these must not collide with any other test's IMEIs.
+  const OLD = '860000000008881';
+  const NEW = '860000000008882';
+
+  const created = await http('POST', '/devices', { token, body: { imei: OLD, model: 'FTC927', name: 'Van 1' } });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const dev = created.body;
+  assert.ok(allow.imeis.has(OLD));
+
+  // Several fields in one request.
+  const edit = await http('PATCH', `/devices/${dev.id}`, {
+    token,
+    body: { name: 'Van One', model: 'FTC921', assetType: 'truck', msisdn: '+13455550111' },
+  });
+  assert.equal(edit.status, 200, JSON.stringify(edit.body));
+  assert.equal(edit.body.name, 'Van One');
+  assert.equal(edit.body.model, 'FTC921');
+  assert.equal(edit.body.assetType, 'truck');
+  assert.equal(edit.body.imei, OLD, 'an omitted field is left alone');
+
+  // Rebinding to new hardware: the old IMEI stops being accepted, the new one starts.
+  const rebind = await http('PATCH', `/devices/${dev.id}`, { token, body: { imei: NEW } });
+  assert.equal(rebind.status, 200, JSON.stringify(rebind.body));
+  assert.equal(rebind.body.imei, NEW);
+  assert.equal(allow.imeis.has(OLD), false, 'old IMEI no longer accepted by ingestion');
+  assert.equal(allow.imeis.has(NEW), true, 'new IMEI accepted by ingestion');
+  assert.equal(edit.body.name, 'Van One', 'the rest of the record is untouched by a rebind');
+
+  // Two live devices cannot share a tracker.
+  const other = (await http('POST', '/devices', { token, body: { imei: OLD, model: 'FTC927' } })).body;
+  const clash = await http('PATCH', `/devices/${dev.id}`, { token, body: { imei: OLD } });
+  assert.equal(clash.status, 409, 'IMEI already registered to another live device');
+  assert.equal((await http('GET', `/devices/${dev.id}`, { token })).body.imei, NEW, 'rejected rebind changed nothing');
+  assert.ok(other.id);
+
+  // Shape is enforced.
+  assert.equal((await http('PATCH', `/devices/${dev.id}`, { token, body: { imei: '12345' } })).status, 400);
+  assert.equal((await http('PATCH', `/devices/${dev.id}`, { token, body: { assetType: 'spaceship' } })).status, 400);
+  assert.equal((await http('PATCH', `/devices/${dev.id}`, { token, body: { model: 'X' } })).status, 400);
+
+  // An operator may edit details but not rebind the hardware.
+  await http('POST', '/users', { token, body: { email: 'op@edit.ky', password: 'password123', role: 'operator' } });
+  const op = (await http('POST', '/auth/login', { body: { email: 'op@edit.ky', password: 'password123' } })).body.accessToken;
+  assert.equal((await http('PATCH', `/devices/${dev.id}`, { token: op, body: { name: 'Operator rename' } })).status, 200);
+  assert.equal((await http('PATCH', `/devices/${dev.id}`, { token: op, body: { imei: '860000000008883' } })).status, 403);
+  // Posting the unchanged IMEI back is not a rebind — the dialog sends every field it showed.
+  assert.equal(
+    (await http('PATCH', `/devices/${dev.id}`, { token: op, body: { imei: NEW, name: 'Still fine' } })).status,
+    200,
+    'resubmitting the same IMEI is an ordinary edit',
+  );
+});

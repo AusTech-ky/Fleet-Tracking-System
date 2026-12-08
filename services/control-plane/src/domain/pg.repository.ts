@@ -133,7 +133,10 @@ export class PgDeviceRepository implements DeviceRepository {
   async update(tenantId: string, id: string, patch: Partial<Device>) {
     const sets: string[] = [];
     const vals: unknown[] = [];
-    for (const [k, col] of [['status', 'status'], ['vehicleId', 'vehicle_id'], ['model', 'model'], ['departmentId', 'department_id'], ['name', 'name'], ['assetType', 'asset_type'], ['iccid', 'iccid'], ['msisdn', 'msisdn']] as const) {
+    // `imei` is updatable, but only through DevicesService.updateDetails —
+    // it re-keys the ingestion allow-list and the consumer's imei cache, which
+    // a bare repository write would not.
+    for (const [k, col] of [['status', 'status'], ['vehicleId', 'vehicle_id'], ['model', 'model'], ['departmentId', 'department_id'], ['name', 'name'], ['assetType', 'asset_type'], ['iccid', 'iccid'], ['msisdn', 'msisdn'], ['imei', 'imei']] as const) {
       if (patch[k as keyof Device] !== undefined) { vals.push(patch[k as keyof Device]); sets.push(`${col}=$${vals.length}`); }
     }
     if (!sets.length) return this.findById(tenantId, id);

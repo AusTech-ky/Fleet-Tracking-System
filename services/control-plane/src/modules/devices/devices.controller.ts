@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, HttpCode } from '@nestjs/common';
 import { CurrentUser, Roles, type AuthUser } from '../../common/auth';
 import { DevicesService } from './devices.service';
-import { CreateDeviceDto, UpdateDeviceStatusDto, AssignDepartmentDto, RenameDeviceDto, SetAssetTypeDto, SetSimDto } from './dto';
+import { CreateDeviceDto, UpdateDeviceDto, UpdateDeviceStatusDto, AssignDepartmentDto, RenameDeviceDto, SetAssetTypeDto, SetSimDto } from './dto';
 
 @Controller('devices')
 export class DevicesController {
@@ -30,6 +30,23 @@ export class DevicesController {
   @Roles('admin', 'operator')
   rename(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: RenameDeviceDto) {
     return this.devices.rename(user, id, dto.name ?? null);
+  }
+
+  /**
+   * Edit a tracker's details in one request.
+   *
+   * The single-field PATCHes above stay: they are what the inline rename and
+   * the asset-type picker use, and each is a one-field write from a one-field
+   * control. This one backs the edit dialog, where an operator changes several
+   * things at once and expects them to land together or not at all.
+   *
+   * Declared after the single-field routes so `:id/name` is not swallowed, and
+   * it shares no path with `@Get(':id')` because the verb differs.
+   */
+  @Patch(':id')
+  @Roles('admin', 'operator')
+  update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateDeviceDto) {
+    return this.devices.updateDetails(user, id, dto);
   }
 
   @Get()

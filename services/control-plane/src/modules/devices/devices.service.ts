@@ -135,6 +135,87 @@ export class DevicesService {
     }
   }
 
+  /**
+   * Edit a tracker's details in one write — the edit dialog's endpoint.
+   *
+   * Only keys present in the patch are touched, so a field the operator never
+   * opened keeps its value rather than being overwritten with a stale copy.
+   * Everything is validated BEFORE the write, so a rejected ICCID does not
+   * leave a half-applied change behind.
+   *
+   * The IMEI is the interesting part. It is not a label on the record: it is
+   * the identity ingestion matches incoming data against, so changing it
+   * repoints this record — and all of its history — at different hardware.
+   * That means three things beyond a column write:
+   *
+   *   - Only an admin may do it. The other fields are operator-level, but this
+   *     is identity, and deleting a device is already admin-only.
+   *   - The old IMEI must leave the allow-list and the new one must join it,
+   *     or the record keeps accepting data from the tracker it no longer
+   *     describes while the new tracker is refused.
+   *   - Both IMEIs must be forgotten by the telemetry consumer, whose cache
+   *     maps IMEI to device: the old entry points at this row and the new one
+   *     may hold a cached "no such device" from before the change.
+   */
+  async updateDetails(user: AuthUser, id: string, patch: {
+    imei?: string;
+    model?: string;
+    name?: string | null;
+    assetType?: AssetType;
+    departmentId?: string | null;
+    iccid?: string | null;
+    msisdn?: string | null;
+  }): Promise<Device> {
+    const existing = await this.get(user, id); // tenant + department scope, live only
+    const next: Partial<Device> = {};
+
+    if (patch.name !== undefined) next.name = patch.name?.trim() || null;
+    if (patch.model !== undefined) {
+      const model = patch.model.trim();
+      if (model.length < 2) throw new BadRequestException('model must be at least 2 characters');
+      next.model = model;
+    }
+    if (patch.assetType !== undefined) next.assetType = patch.assetType;
+    if (patch.departmentId !== undefined) {
+      await this.assertDepartmentInScope(user, patch.departmentId);
+      next.departmentId = patch.departmentId;
+    }
+    if (patch.iccid !== undefined) {
+      const iccid = this.parseIccid(patch.iccid);
+      if (iccid) await this.assertIccidFree(user.tenantId, iccid, id);
+      next.iccid = iccid;
+    }
+    if (patch.msisdn !== undefined) next.msisdn = this.parseMsisdn(patch.msisdn);
+
+    // Sending the same IMEI back is not a rebind — the dialog posts every
+    // field it showed, so the unchanged case must stay an ordinary edit that
+    // an operator is allowed to make.
+    const rebinding = patch.imei !== undefined && patch.imei !== existing.imei;
+    if (rebinding) {
+      if (user.role !== 'admin') {
+        throw new ForbiddenException('Only an admin may change a device IMEI');
+      }
+      const holder = await this.devices.findByImei(patch.imei!);
+      if (holder) {
+        throw new ConflictException(
+          `IMEI ${patch.imei} is already registered to ${holder.name?.trim() || holder.imei}`,
+        );
+      }
+      next.imei = patch.imei;
+    }
+
+    const updated = await this.devices.update(user.tenantId, id, next);
+    if (!updated) throw new NotFoundException('Device not found');
+
+    if (rebinding) {
+      await this.allowList.remove(existing.imei);
+      this.forgetImei(existing.imei);
+      if (SENDING_STATUSES.includes(updated.status)) await this.allowList.add(updated.imei);
+      this.forgetImei(updated.imei);
+    }
+    return updated;
+  }
+
   async rename(user: AuthUser, id: string, name: string | null): Promise<Device> {
     await this.get(user, id); // tenant + department scope check
     const updated = await this.devices.update(user.tenantId, id, { name });
